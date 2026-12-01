@@ -2,90 +2,357 @@
 <html lang="uk">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TIMCON SYSTEM - Unified SPA</title>
-    <link rel="stylesheet" href="style.css">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0b1220">
+    <title>TIMCON | Вхід та реєстрація користувачів</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --page: #080d18;
+            --panel: #111a2b;
+            --panel-alt: #0c1423;
+            --border: #22314a;
+            --text: #edf4ff;
+            --muted: #91a1bb;
+            --accent: #55d6be;
+            --blue: #70a7ff;
+            --green: #67df9a;
+            --yellow: #f3c969;
+            --red: #ff7d83;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background:
+                radial-gradient(ellipse at 10% 0%, #142544 0, transparent 38%),
+                var(--page);
+            color: var(--text);
+            font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        }
+        .shell { max-width: 1120px; margin: auto; padding: 28px 22px 48px; }
+        .topbar {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 16px; margin-bottom: 24px; flex-wrap: wrap;
+        }
+        .brand { display: flex; align-items: center; gap: 13px; }
+        .brand-mark {
+            display: grid; place-items: center; width: 46px; height: 46px; border-radius: 15px;
+            background: linear-gradient(140deg, #55d6be, #70a7ff); color: #07121d;
+            font-size: 22px; font-weight: 900; flex-shrink: 0;
+        }
+        h1 { margin: 0; font-size: clamp(21px, 3.5vw, 28px); letter-spacing: -.4px; }
+        .subtitle { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+        .topbar-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+            border: 1px solid var(--border); border-radius: 11px; padding: 10px 16px;
+            background: var(--panel); color: var(--text); font: inherit; font-size: 13px;
+            font-weight: 600; cursor: pointer; text-decoration: none; transition: 0.2s;
+        }
+        .btn:hover { border-color: var(--blue); }
+        .btn-primary {
+            border-color: transparent;
+            background: linear-gradient(135deg, var(--accent), var(--blue));
+            color: #07121d; font-weight: 700;
+        }
+        .btn-primary:hover { filter: brightness(1.06); }
+        .btn-active {
+            border-color: var(--accent);
+            background: rgba(85, 214, 190, 0.14);
+            color: var(--accent);
+        }
+        .btn-small { padding: 7px 11px; font-size: 12px; border-radius: 9px; }
+        .notice {
+            margin-bottom: 20px; padding: 13px 16px; border-radius: 14px;
+            border: 1px solid rgba(243, 201, 105, 0.35);
+            background: rgba(243, 201, 105, 0.08);
+            color: #f6dca0; font-size: 13px;
+        }
+        .mode-switch { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
+        .grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(280px, .7fr); gap: 18px; }
+        .panel {
+            border: 1px solid var(--border); border-radius: 18px; padding: 22px;
+            background: linear-gradient(150deg, rgba(20,32,52,.96), rgba(13,21,36,.96));
+            box-shadow: 0 12px 35px rgba(0,0,0,.18);
+        }
+        h2 { margin: 0 0 4px; font-size: 18px; }
+        h3 { margin: 18px 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); }
+        .panel-note { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
+        .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+        .field { display: flex; flex-direction: column; gap: 6px; }
+        .field.full { grid-column: 1 / -1; }
+        label { font-size: 12px; color: var(--muted); font-weight: 600; }
+        input, select {
+            width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+            background: var(--panel-alt); color: var(--text); font: inherit; font-size: 14px;
+        }
+        input:focus, select:focus { outline: none; border-color: var(--accent); }
+        .row-list { display: grid; gap: 8px; }
+        .dynamic-row {
+            display: grid; grid-template-columns: 1fr 1.2fr auto; gap: 8px; align-items: center;
+        }
+        .section-head {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 18px 0 10px;
+        }
+        .section-head h3 { margin: 0; }
+        .actions-bar { display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap; }
+        .feedback {
+            margin-top: 14px; padding: 12px 14px; border-radius: 12px; font-size: 13px;
+            border: 1px solid var(--border); background: var(--panel-alt);
+        }
+        .feedback.ok { border-color: rgba(103, 223, 154, 0.45); color: var(--green); }
+        .feedback.err { border-color: rgba(255, 125, 131, 0.45); color: var(--red); }
+        pre {
+            margin: 12px 0 0; padding: 14px; border-radius: 12px; border: 1px solid #1e2d45;
+            background: #070c16; color: #b9d7ff; font-size: 12px; overflow-x: auto;
+        }
+        .steps-list { margin: 0; padding-left: 18px; color: var(--muted); font-size: 13px; display: grid; gap: 8px; }
+        .steps-list strong { color: var(--text); }
+        @media (max-width: 820px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 560px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .dynamic-row { grid-template-columns: 1fr; }
+        }
+    </style>
 </head>
 <body>
-    <nav id="main-nav">
-        <div class="nav-brand">TIMCON <span>SYSTEM</span></div>
-        <div class="nav-links">
-            <a href="#" onclick="showScreen('screen-d')">Будинок</a>
-            <a href="#" onclick="showScreen('screen-a')">Інкубатор</a>
-            <a href="#" onclick="showScreen('screen-b')">Брудер</a>
-            <a href="#" onclick="showScreen('screen-c')">Бройлерник</a>
-            <a href="#" onclick="showScreen('screen-e')">Теплиця</a>
-            <a href="#" onclick="showScreen('screen-f')">Рибник</a>
-            <a href="#" onclick="showScreen('screen-n')">Вегетарій</a>
-            <a href="#" onclick="showScreen('screen-k')">Оранжерея</a>
-            <a href="#" onclick="showScreen('screen-admin')" class="active">Адмін-панель</a>
+<main class="shell">
+    <header class="topbar">
+        <div class="brand">
+            <div class="brand-mark" aria-hidden="true">T</div>
+            <div>
+                <h1>TIMCON <span style="color:var(--accent)">/</span> Кабінет користувача</h1>
+                <p class="subtitle">Онлайн-моніторинг та віддалене управління модулями контролю</p>
+            </div>
         </div>
-        <div id="user-status" class="user-badge">Гість</div>
-    </nav>
+        <div class="topbar-actions">
+            <a class="btn" href="/">← Панель моніторингу</a>
+            <button id="btn-tab-login" type="button" class="btn btn-active" onclick="switchMode('login')">Увійти</button>
+            <button id="btn-tab-register" type="button" class="btn" onclick="switchMode('register')">Реєстрація</button>
+        </div>
+    </header>
 
-    <div id="content-wrapper">
-        <section id="screen-admin" class="screen">
-            <header><h1>Панель адміністратора та ідентифікація</h1></header>
-            <div class="container login-section">
-                <div class="login-card">
-                    <h3>Вхід у систему</h3>
-                    <input type="text" id="username" placeholder="Логін користувача">
-                    <select id="user-role">
-                        <option value="operator">Оператор</option>
-                        <option value="admin">Адміністратор</option>
-                    </select>
-                    <button class="btn-save" onclick="login()">Авторизуватися</button>
-                </div>
-            </div>
-            
-            <div class="container admin-controls" id="admin-inputs" style="display:none;">
-                <div class="admin-grid">
-                    <div class="admin-card">
-                        <h3>Налаштування Інкубатора (Module A)</h3>
-                        <label>К-сть яєць:</label>
-                        <input type="number" id="input-num" value="150">
-                        <label>День інкубації:</label>
-                        <input type="number" id="input-dey" value="1">
-                        <label>Режим (Routing):</label>
-                        <select id="input-routing">
-                            <option value="1">Бройлер</option>
-                            <option value="2">Індики</option>
-                        </select>
-                        <button class="btn-save" onclick="saveAdminData()">Зберегти зміни</button>
-                    </div>
-                    <div class="admin-card">
-                        <h3>Лог системних подій</h3>
-                        <div id="log" class="log-window"></div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section id="screen-a" class="screen" style="display:none;">
-            <header>
-                <div id="weather-info" class="weather-widget">
-                    <div id="weather-time-header">Погода...</div>
-                    <span id="w-temp">--.-</span>°C | Вол: <span id="w-hum">--</span>%
-                </div>
-                <h1>Module A: Incubator</h1>
-                <div class="inc-stats">День: <span id="inc-dey">--</span> | Яєць: <span id="inc-num">--</span></div>
-            </header>
-            <div class="container">
-                <div id="relay-container-a" class="relay-grid"></div>
-                <div id="charts-a" class="charts-grid"></div>
-            </div>
-        </section>
-
-        <section id="screen-b" class="screen" style="display:none;"><header><h1>Module B: Брудер</h1></header><div class="container"><div id="charts-b" class="charts-grid"></div></div></section>
-        <section id="screen-c" class="screen" style="display:none;"><header><h1>Module C: Бройлерник</h1></header><div class="container"><div id="charts-c" class="charts-grid"></div></div></section>
-        <section id="screen-d" class="screen" style="display:none;"><header><h1>Module D: Будинок</h1></header><div class="container"><div id="charts-d" class="charts-grid"></div></div></section>
-        <section id="screen-e" class="screen" style="display:none;"><header><h1>Module E: Теплиця</h1></header><div class="container"><div id="charts-e" class="charts-grid"></div></div></section>
-        <section id="screen-f" class="screen" style="display:none;"><header><h1>Module F: Рибник</h1></header><div class="container"><div id="charts-f" class="charts-grid"></div></div></section>
-        <section id="screen-n" class="screen" style="display:none;"><header><h1>Module N: Вегетарій</h1></header><div class="container"><div id="charts-n" class="charts-grid"></div></div></section>
-        <section id="screen-k" class="screen" style="display:none;"><header><h1>Module K: Оранжерея</h1></header><div class="container"><div id="charts-k" class="charts-grid"></div></div></section>
+    <div class="notice">
+        <strong>Інтерфейсний каркас (UI):</strong> форми нижче підготовлені для подальшої прив’язки облікових записів до бази даних і персональної фільтрації даних шлюзу <strong>ESP8266</strong>. Серверна авторизація та ізоляція акаунтів ще не активовані.
     </div>
 
-    <script src="script.js"></script>
+    <div class="grid">
+        <section class="panel">
+            <!-- ФОРМА ВХОДУ -->
+            <form id="login-form" onsubmit="handleLoginSubmit(event)">
+                <h2>Вхід у кабінет</h2>
+                <p class="panel-note">Авторизація для перегляду власних модулів контролю та керування реле.</p>
+                <div class="form-grid">
+                    <div class="field full">
+                        <label for="login-email">Email або логін</label>
+                        <input id="login-email" type="text" required placeholder="user@example.com">
+                    </div>
+                    <div class="field full">
+                        <label for="login-password">Пароль</label>
+                        <input id="login-password" type="password" required placeholder="Введіть пароль">
+                    </div>
+                </div>
+                <div class="actions-bar">
+                    <button type="submit" class="btn btn-primary">Увійти в систему</button>
+                    <button type="button" class="btn" onclick="switchMode('register')">Створити новий акаунт</button>
+                </div>
+                <div id="login-feedback" class="feedback" hidden></div>
+            </form>
+
+            <!-- ФОРМА РЕЄСТРАЦІЇ -->
+            <form id="register-form" hidden onsubmit="handleRegisterSubmit(event)">
+                <h2>Реєстрація нового користувача</h2>
+                <p class="panel-note">Заповніть дані облікового запису, параметри об’єкта, шлюз ESP8266, сенсори та реле.</p>
+
+                <h3>1. Обліковий запис</h3>
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="reg-name">Ім’я користувача</label>
+                        <input id="reg-name" type="text" required placeholder="Наприклад: Олександр">
+                    </div>
+                    <div class="field">
+                        <label for="reg-email">Email</label>
+                        <input id="reg-email" type="email" required placeholder="user@example.com">
+                    </div>
+                    <div class="field">
+                        <label for="reg-password">Пароль</label>
+                        <input id="reg-password" type="password" minlength="6" required placeholder="Мінімум 6 символів">
+                    </div>
+                    <div class="field">
+                        <label for="reg-password-confirm">Підтвердження пароля</label>
+                        <input id="reg-password-confirm" type="password" minlength="6" required placeholder="Повторіть пароль">
+                    </div>
+                </div>
+
+                <h3>2. Об’єкт та шлюз ESP8266</h3>
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="reg-object-name">Назва об’єкта</label>
+                        <input id="reg-object-name" type="text" required placeholder="Будинок / Дача / Теплиця">
+                    </div>
+                    <div class="field">
+                        <label for="reg-bridge-id">Шлюз ESP8266 (bridge)</label>
+                        <input id="reg-bridge-id" type="text" value="TIMCON-ESP8266-GW" required>
+                    </div>
+                    <div class="field">
+                        <label for="reg-bridge-mac">MAC-адреса шлюзу ESP8266</label>
+                        <input id="reg-bridge-mac" type="text" placeholder="XX:XX:XX:XX:XX:XX" pattern="^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$">
+                    </div>
+                    <div class="field">
+                        <label for="reg-gw-slot">Слот модуля на шлюзі</label>
+                        <select id="reg-gw-slot">
+                            <option value="gw1">gw1 (основний модуль, напр. C-2)</option>
+                            <option value="gw2">gw2 (додатковий модуль 2)</option>
+                            <option value="gw3">gw3 (додатковий модуль 3)</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="reg-node-mac">MAC-адреса модуля контролю (вузла)</label>
+                        <input id="reg-node-mac" type="text" placeholder="C8:F0:9E:9C:53:08" pattern="^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$">
+                    </div>
+                    <div class="field">
+                        <label for="reg-claim-code">Код прив’язки шлюзу (за потреби)</label>
+                        <input id="reg-claim-code" type="text" placeholder="Одноразовий код адміністратора">
+                    </div>
+                </div>
+
+                <div class="section-head">
+                    <h3>3. Сенсори об’єкта</h3>
+                    <button type="button" class="btn btn-small" onclick="addSensorRow()">+ Додати сенсор</button>
+                </div>
+                <div id="sensors-list" class="row-list"></div>
+
+                <div class="section-head">
+                    <h3>4. Релейні канали (віддалене управління)</h3>
+                    <button type="button" class="btn btn-small" onclick="addRelayRow()">+ Додати реле</button>
+                </div>
+                <div id="relays-list" class="row-list"></div>
+
+                <div class="actions-bar">
+                    <button type="submit" class="btn btn-primary">Сформувати заявку / профіль</button>
+                    <button type="button" class="btn" onclick="switchMode('login')">Вже є акаунт? Увійти</button>
+                </div>
+                <div id="register-feedback" class="feedback" hidden></div>
+            </form>
+        </section>
+
+        <aside class="panel">
+            <h2>Архітектура підключення</h2>
+            <p class="panel-note">Як шлюз ESP8266 передає дані на хмарний сервер TIMCON:</p>
+            <ol class="steps-list">
+                <li><strong>Вузли контролю</strong> (ESP32 / модулі B, C) надсилають JSON через <code>POST /api/gateway</code> на локальний ESP8266.</li>
+                <li><strong>ESP8266</strong> перевіряє MAC вузла у слотах <code>gw1..gw3</code> і зберігає значення в пам’яті.</li>
+                <li><strong>Кожні 60 с</strong> ESP8266 надсилає зведений HTTPS-пакет на <code>/api/v1/telemetry</code> з <code>Authorization: Bearer</code>.</li>
+                <li><strong>Хмара TIMCON</strong> зберігає пакет у БД, транслює через <code>/ws/live</code> і повертає <code>commands[]</code>.</li>
+            </ol>
+
+            <h3>Попередній перегляд профілю</h3>
+            <pre id="config-preview">Заповніть форму реєстрації або входу, щоб побачити підготовлену структуру JSON.</pre>
+        </aside>
+    </div>
+</main>
+<script>
+    const loginForm = document.getElementById("login-form");
+    const registerForm = document.getElementById("register-form");
+    const btnLogin = document.getElementById("btn-tab-login");
+    const btnRegister = document.getElementById("btn-tab-register");
+    const sensorsList = document.getElementById("sensors-list");
+    const relaysList = document.getElementById("relays-list");
+    const preview = document.getElementById("config-preview");
+
+    function switchMode(mode) {
+        const isRegister = mode === "register";
+        loginForm.hidden = isRegister;
+        registerForm.hidden = !isRegister;
+        btnLogin.classList.toggle("btn-active", !isRegister);
+        btnRegister.classList.toggle("btn-active", isRegister);
+    }
+
+    function createRow(container, keyPlaceholder, labelPlaceholder, defaultKey = "", defaultLabel = "") {
+        const row = document.createElement("div");
+        row.className = "dynamic-row";
+        row.innerHTML = `
+            <input type="text" class="item-key" placeholder="${keyPlaceholder}" value="${defaultKey}">
+            <input type="text" class="item-label" placeholder="${labelPlaceholder}" value="${defaultLabel}">
+            <button type="button" class="btn btn-small" title="Видалити">✕</button>
+        `;
+        row.querySelector("button").onclick = () => row.remove();
+        container.appendChild(row);
+    }
+
+    function addSensorRow(key = "", label = "") {
+        createRow(sensorsList, "Поле JSON (напр. c_temp)", "Назва сенсора", key, label);
+    }
+
+    function addRelayRow(key = "", label = "") {
+        createRow(relaysList, "Канал (напр. rc1)", "Назва реле", key, label);
+    }
+
+    function collectRows(container) {
+        return Array.from(container.querySelectorAll(".dynamic-row"))
+            .map((row) => ({
+                key: row.querySelector(".item-key").value.trim(),
+                label: row.querySelector(".item-label").value.trim(),
+            }))
+            .filter((item) => item.key || item.label);
+    }
+
+    function showFeedback(elementId, message, isError = false) {
+        const el = document.getElementById(elementId);
+        el.hidden = false;
+        el.className = `feedback ${isError ? "err" : "ok"}`;
+        el.textContent = message;
+    }
+
+    function handleLoginSubmit(event) {
+        event.preventDefault();
+        const payload = {
+            action: "login_preview",
+            login: document.getElementById("login-email").value.trim(),
+            note: "Серверний ендпоінт автентифікації ще не підключено (UI-заготовка).",
+        };
+        preview.textContent = JSON.stringify(payload, null, 2);
+        showFeedback("login-feedback", "Форму входу перевірено (UI-заготовка; серверну автентифікацію ще не ввімкнено).");
+    }
+
+    function handleRegisterSubmit(event) {
+        event.preventDefault();
+        const password = document.getElementById("reg-password").value;
+        const confirm = document.getElementById("reg-password-confirm").value;
+        if (password !== confirm) {
+            showFeedback("register-feedback", "Паролі не співпадають.", true);
+            return;
+        }
+
+        const profile = {
+            user: {
+                name: document.getElementById("reg-name").value.trim(),
+                email: document.getElementById("reg-email").value.trim(),
+            },
+            object_name: document.getElementById("reg-object-name").value.trim(),
+            gateway: {
+                bridge: document.getElementById("reg-bridge-id").value.trim(),
+                bridge_mac: document.getElementById("reg-bridge-mac").value.trim().toUpperCase(),
+                slot: document.getElementById("reg-gw-slot").value,
+                node_mac: document.getElementById("reg-node-mac").value.trim().toUpperCase(),
+                claim_code: document.getElementById("reg-claim-code").value.trim(),
+            },
+            sensors: collectRows(sensorsList),
+            relays: collectRows(relaysList),
+        };
+
+        preview.textContent = JSON.stringify(profile, null, 2);
+        showFeedback("register-feedback", "Заготовку профілю користувача сформовано (очікує підключення бекенд-реєстрації).");
+    }
+
+    addSensorRow("b_temp", "Температура надворі (°C)");
+    addSensorRow("c_temp", "Температура в кімнаті (°C)");
+    addSensorRow("c_co2", "CO₂ (ppm)");
+    addRelayRow("rc1", "Модуль C · Реле 1");
+    addRelayRow("rc2", "Модуль C · Реле 2");
+</script>
 </body>
 </html>

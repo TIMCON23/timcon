@@ -101,23 +101,69 @@ async def control_relay(
     # Повертаємо підтвердження браузеру
     return {"status": "sent", "topic": topic} #
 
+def _extract_api_key(
+    x_api_key: Optional[str],
+    authorization: Optional[str],
+) -> str:
+    """Extract API key from Authorization: Bearer <token> or X-API-Key."""
+    if authorization:
+        parts = authorization.strip().split(None, 1)
+        if len(parts) == 2 and parts[0].lower() == "bearer":
+            return parts[1].strip()
+    return (x_api_key or "").strip()
+
+
+def _normalize_telemetry_payload(payload: dict[str, Any]) -> tuple[str, dict[str, Any]]:
+    """
+    Normalize incoming telemetry from either:
+    1) ESP8266 Cloud Gateway batch packet (`bridge` + `gateways[]`)
+    2) Legacy flat device packet (`device_id` at top level)
+    Returns (storage_device_id, normalized_payload_for_storage_and_ui).
+    """
+    if isinstance(payload.get("gateways"), list):
+        bridge_name = str(payload.get("bridge") or "TIMCON-ESP8266-GW").strip()
+        bridge_mac = str(payload.get("bridge_mac") or "").strip()
+        raw_id = bridge_mac or bridge_name
+        if not raw_id or len(raw_id) > 64:
+            raw_id = "TIMCON-ESP8266-GW"
+
+        normalized = dict(payload)
+        normalized.setdefault("device_id", raw_id)
+        normalized.setdefault("bridge", bridge_name)
+        if bridge_mac:
+            normalized.setdefault("bridge_mac", bridge_mac)
+        return raw_id, normalized
+
+    device_id = payload.get("device_id")
+    if not isinstance(device_id, str) or not device_id.strip() or len(device_id) > 64:
+        raise HTTPException(
+            status_code=422,
+            detail="device_id or gateways[] must be provided with valid identifiers",
+        )
+    return device_id.strip(), payload
+
+
 @app.post("/api/v1/telemetry")
 async def receive_telemetry(
     payload: dict[str, Any],
     x_api_key: Optional[str] = Header(default=None),
+    authorization: Optional[str] = Header(default=None),
 ):
     if not settings.TELEMETRY_API_KEY:
         raise HTTPException(status_code=503, detail="Telemetry upload is not configured")
-    if not hmac.compare_digest(x_api_key or "", settings.TELEMETRY_API_KEY):
+    provided_key = _extract_api_key(x_api_key, authorization)
+    if not provided_key or not hmac.compare_digest(provided_key, settings.TELEMETRY_API_KEY):
         raise HTTPException(status_code=401, detail="Invalid API key")
 
-    device_id = payload.get("device_id")
-    if not isinstance(device_id, str) or not device_id.strip() or len(device_id) > 64:
-        raise HTTPException(status_code=422, detail="device_id must be a non-empty string of at most 64 characters")
-    device_id = device_id.strip()
+    device_id, normalized_payload = _normalize_telemetry_payload(payload)
 
     try:
-        payload_json = json.dumps(payload, allow_nan=False, separators=(",", ":"), ensure_ascii=False)
+        payload_json = json.dumps(
+            normalized_payload,
+            allow_nan=False,
+            separators=(",", ":"),
+            ensure_ascii=False,
+        )
     except (TypeError, ValueError) as exc:
         raise HTTPException(status_code=422, detail="Telemetry must contain valid JSON values") from exc
 
@@ -137,10 +183,15 @@ async def receive_telemetry(
     event = {
         "type": "telemetry",
         "received_at": received_at.isoformat() + "Z",
-        "data": payload,
+        "data": normalized_payload,
     }
     await manager.broadcast(json.dumps(event, allow_nan=False, ensure_ascii=False))
-    return {"status": "ok", "device_id": device_id, "received_at": event["received_at"]}
+    return {
+        "status": "ok",
+        "device_id": device_id,
+        "received_at": event["received_at"],
+        "commands": [],
+    }
 
 @app.get("/api/v1/telemetry/latest")
 def get_latest_telemetry():
@@ -176,6 +227,17 @@ def trigger_training(): # Функція ініціації навчання
     from app.ml.engine import train_model_from_db # Ледачий імпорт для економії ресурсів
     success, message = train_model_from_db() # Виклик функції навчання
     return {"success": success, "message": message} # Результат навчання користувачу
+@app.get("/index.html", response_class=HTMLResponse)
+@app.get("/register", response_class=HTMLResponse)
+@app.get("/auth", response_class=HTMLResponse)
+async def user_portal(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="index.html",
+        context={"request": request},
+    )
+
+
 @app.get("/module_b", response_class=HTMLResponse)
 async def module_b(request: Request):
     return templates.TemplateResponse(
