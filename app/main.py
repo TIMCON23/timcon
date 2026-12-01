@@ -68,7 +68,11 @@ templates = Jinja2Templates(directory="app/templates") #
 @app.get("/", response_class=HTMLResponse) # Маршрут для головної сторінки (Dashboard)
 async def read_root(request: Request): # Функція обробки запиту
     # Повертаємо відрендерену сторінку dashboard.html
-    return templates.TemplateResponse("dashboard.html", {"request": request}) #
+    return templates.TemplateResponse(
+        request=request,
+        name="dashboard.html",
+        context={"request": request},
+    )
 
 @app.get("/health") # Маршрут для перевірки стану працездатності сервера
 def health_check(): # Проста функція перевірки
@@ -106,8 +110,16 @@ def trigger_training(): # Функція ініціації навчання
     return {"success": success, "message": message} # Результат навчання користувачу
 @app.get("/module_b", response_class=HTMLResponse)
 async def module_b(request: Request):
-    return templates.TemplateResponse("dashboard_b.html", {"request": request})
+    return templates.TemplateResponse(
+        request=request,
+        name="dashboard_b.html",
+        context={"request": request},
+    )
 
 @app.get("/module_c", response_class=HTMLResponse)
 async def module_c(request: Request):
-    return templates.TemplateResponse("dashboard_c.html", {"request": request})
+    return templates.TemplateResponse(
+        request=request,
+        name="dashboard_c.html",
+        context={"request": request},
+    )
