@@ -1,21 +1,37 @@
 from fastapi import FastAPI, Header, HTTPException # Імпорт основних класів FastAPI
 from fastapi.staticfiles import StaticFiles # Імпорт для роботи зі статичними файлами (CSS/JS)
+from sqlalchemy import or_
 from app.core.config import get_settings # Функція отримання налаштувань проекту
 from app.db import models # Імпорт моделей бази даних
 from app.db.database import engine, SessionLocal # Об'єкти роботи з базою даних
 from app.mqtt_client import mqtt_handler # Наш обробник MQTT повідомлень
 import contextlib # Модуль для створення асинхронних менеджерів контексту
-from pydantic import BaseModel # Клас для створення схем валідації вхідних даних
+from pydantic import BaseModel, Field # Клас для створення схем валідації вхідних даних
 import json # Модуль для роботи з форматом даних JSON
 import hmac
+import re
 from datetime import datetime, timezone
 from typing import Any, Optional
 
 # Схема даних для запиту на керування реле (те, що приходить від кнопок інтерфейсу)
 class RelayControlRequest(BaseModel): # Визначаємо структуру JSON-об'єкта команди
-    agent_id: str # Ідентифікатор модуля (наприклад, "Module_A")
-    relay_name: str # Назва конкретного реле (наприклад, "heater")
-    state: str # Бажаний стан ("on" або "off")
+    agent_id: str # Ідентифікатор модуля або слота (наприклад, "Module_A" або "gw1")
+    relay_name: str # Назва конкретного реле (наприклад, "heater", "rc1", "rb2")
+    state: str # Бажаний стан ("on"/"off" або "1"/"0")
+    bridge_id: Optional[str] = None # Ідентифікатор/MAC шлюзу ESP8266 (опціонально)
+    target: Optional[str] = None # Слот шлюзу ("gw1", "gw2", "gw3", "c2")
+    mac: Optional[str] = None # MAC-адреса вузла (опціонально)
+    mod: Optional[str] = None # Цільовий модуль ("B", "C", "R")
+    ch: Optional[int] = None # Номер каналу реле (0..4)
+
+
+class GatewayCommandRequest(BaseModel):
+    bridge_id: Optional[str] = None
+    target: str = Field(default="gw1", min_length=1, max_length=32)
+    mac: Optional[str] = Field(default=None, max_length=32)
+    mod: str = Field(default="C", min_length=1, max_length=8)
+    ch: int = Field(ge=0, le=4)
+    state: int = Field(ge=0, le=1)
 
 settings = get_settings() # Ініціалізуємо змінні налаштувань
 
@@ -82,25 +98,6 @@ def health_check(): # Проста функція перевірки
     mqtt_connected = mqtt_handler.client.is_connected()
     return {"status": "ok", "mqtt": "connected" if mqtt_connected else "disconnected"}
 
-# Новий ендпоінт для отримання команд від кнопок інтерфейсу
-@app.post("/api/v1/control") # Приймає POST запит на керування реле
-async def control_relay(
-    data: RelayControlRequest,
-    x_api_key: Optional[str] = Header(default=None),
-): # Отримує дані валідовані за схемою
-    if not settings.CONTROL_API_KEY:
-        raise HTTPException(status_code=503, detail="Remote relay control is disabled")
-    if not hmac.compare_digest(x_api_key or "", settings.CONTROL_API_KEY):
-        raise HTTPException(status_code=401, detail="Invalid API key")
-    # Формуємо назву топіка MQTT для конкретного модуля
-    topic = f"timcon/{data.agent_id}/control" #
-    # Перетворюємо стан реле у JSON-повідомлення
-    message = json.dumps({data.relay_name: data.state}) #
-    # Відправляємо повідомлення в MQTT брокер для агента
-    mqtt_handler.client.publish(topic, message) #
-    # Повертаємо підтвердження браузеру
-    return {"status": "sent", "topic": topic} #
-
 def _extract_api_key(
     x_api_key: Optional[str],
     authorization: Optional[str],
@@ -111,6 +108,213 @@ def _extract_api_key(
         if len(parts) == 2 and parts[0].lower() == "bearer":
             return parts[1].strip()
     return (x_api_key or "").strip()
+
+
+def _verify_api_key(
+    expected_key: str,
+    x_api_key: Optional[str],
+    authorization: Optional[str],
+    disabled_detail: str,
+) -> None:
+    """Verify Bearer or X-API-Key token against configured secret."""
+    if not expected_key:
+        raise HTTPException(status_code=503, detail=disabled_detail)
+    provided_key = _extract_api_key(x_api_key, authorization)
+    if not provided_key or not hmac.compare_digest(provided_key, expected_key):
+        raise HTTPException(status_code=401, detail="Invalid API key")
+
+
+def _parse_binary_state(raw_state: str) -> Optional[int]:
+    val = (raw_state or "").strip().lower()
+    if val in ("1", "on", "true"):
+        return 1
+    if val in ("0", "off", "false"):
+        return 0
+    return None
+
+
+def _build_gateway_command_from_control(data: RelayControlRequest) -> Optional[GatewayCommandRequest]:
+    """Convert RelayControlRequest into GatewayCommandRequest when targeting ESP8266 relays."""
+    state_int = _parse_binary_state(data.state)
+    if state_int is None:
+        return None
+
+    mod = data.mod.strip().upper() if data.mod else None
+    ch = data.ch
+    if mod is None or ch is None:
+        match = re.fullmatch(r"r([bc])([0-4])", data.relay_name.strip().lower())
+        if match:
+            mod = match.group(1).upper()
+            ch = int(match.group(2))
+
+    if mod is None or ch is None or not (0 <= ch <= 4):
+        return None
+
+    target = (data.target or data.agent_id or "gw1").strip() or "gw1"
+    return GatewayCommandRequest(
+        bridge_id=data.bridge_id.strip() if data.bridge_id else None,
+        target=target[:32],
+        mac=data.mac.strip().upper() if data.mac else None,
+        mod=mod[:8],
+        ch=ch,
+        state=state_int,
+    )
+
+
+def _enqueue_gateway_command(cmd: GatewayCommandRequest) -> dict[str, Any]:
+    """Persist a gateway relay command in SQLite for delivery on next ESP8266 POST."""
+    db = SessionLocal()
+    try:
+        record = models.GatewayCommand(
+            bridge_id=cmd.bridge_id.strip() if cmd.bridge_id else None,
+            target=cmd.target.strip(),
+            mac=cmd.mac.strip().upper() if cmd.mac else None,
+            mod=cmd.mod.strip().upper(),
+            ch=cmd.ch,
+            state=cmd.state,
+        )
+        db.add(record)
+        db.commit()
+        db.refresh(record)
+        out = {
+            "id": record.id,
+            "target": record.target,
+            "mod": record.mod,
+            "ch": record.ch,
+            "state": record.state,
+        }
+        if record.mac:
+            out["mac"] = record.mac
+        if record.bridge_id:
+            out["bridge_id"] = record.bridge_id
+        return out
+    finally:
+        db.close()
+
+
+def _pop_pending_gateway_commands(
+    db,
+    bridge_identifiers: list[str],
+    dispatched_at: datetime,
+    limit: int = 24,
+) -> list[dict[str, Any]]:
+    """Fetch undispatched commands matching this ESP8266 bridge and mark them dispatched."""
+    clean_ids = [item for item in bridge_identifiers if item]
+    filters = [models.GatewayCommand.bridge_id.is_(None), models.GatewayCommand.bridge_id == ""]
+    if clean_ids:
+        filters.append(models.GatewayCommand.bridge_id.in_(clean_ids))
+
+    rows = (
+        db.query(models.GatewayCommand)
+        .filter(models.GatewayCommand.dispatched_at.is_(None), or_(*filters))
+        .order_by(models.GatewayCommand.id.asc())
+        .limit(limit)
+        .all()
+    )
+    commands: list[dict[str, Any]] = []
+    for row in rows:
+        item: dict[str, Any] = {
+            "target": row.target,
+            "mod": row.mod,
+            "ch": row.ch,
+            "state": row.state,
+        }
+        if row.mac:
+            item["mac"] = row.mac
+        commands.append(item)
+        row.dispatched_at = dispatched_at
+    return commands
+
+
+# Новий ендпоінт для отримання команд від кнопок інтерфейсу (MQTT + черга для ESP8266)
+@app.post("/api/v1/control") # Приймає POST запит на керування реле
+async def control_relay(
+    data: RelayControlRequest,
+    x_api_key: Optional[str] = Header(default=None),
+    authorization: Optional[str] = Header(default=None),
+): # Отримує дані валідовані за схемою
+    _verify_api_key(
+        settings.CONTROL_API_KEY,
+        x_api_key,
+        authorization,
+        "Remote relay control is disabled",
+    )
+
+    mqtt_sent = False
+    topic = f"timcon/{data.agent_id}/control"
+    if mqtt_handler.client.is_connected():
+        message = json.dumps({data.relay_name: data.state})
+        mqtt_handler.client.publish(topic, message)
+        mqtt_sent = True
+
+    queued_cmd = None
+    gateway_cmd = _build_gateway_command_from_control(data)
+    if gateway_cmd is not None:
+        queued_cmd = _enqueue_gateway_command(gateway_cmd)
+
+    return {
+        "status": "queued" if queued_cmd else "sent",
+        "topic": topic,
+        "mqtt_sent": mqtt_sent,
+        "queued_command": queued_cmd,
+    }
+
+
+@app.post("/api/v1/gateway/commands")
+async def queue_gateway_command(
+    cmd: GatewayCommandRequest,
+    x_api_key: Optional[str] = Header(default=None),
+    authorization: Optional[str] = Header(default=None),
+):
+    """Queue a relay command directly for ESP8266 `handleCloudCommands()`."""
+    _verify_api_key(
+        settings.CONTROL_API_KEY,
+        x_api_key,
+        authorization,
+        "Remote relay control is disabled",
+    )
+    queued = _enqueue_gateway_command(cmd)
+    return {"status": "queued", "command": queued}
+
+
+@app.get("/api/v1/gateway/commands")
+def list_pending_gateway_commands(
+    x_api_key: Optional[str] = Header(default=None),
+    authorization: Optional[str] = Header(default=None),
+):
+    """Inspect undispatched commands currently waiting in the ESP8266 queue."""
+    _verify_api_key(
+        settings.CONTROL_API_KEY,
+        x_api_key,
+        authorization,
+        "Remote relay control is disabled",
+    )
+    db = SessionLocal()
+    try:
+        rows = (
+            db.query(models.GatewayCommand)
+            .filter(models.GatewayCommand.dispatched_at.is_(None))
+            .order_by(models.GatewayCommand.id.asc())
+            .all()
+        )
+        return {
+            "count": len(rows),
+            "commands": [
+                {
+                    "id": row.id,
+                    "bridge_id": row.bridge_id,
+                    "target": row.target,
+                    "mac": row.mac,
+                    "mod": row.mod,
+                    "ch": row.ch,
+                    "state": row.state,
+                    "created_at": row.created_at.isoformat() + "Z",
+                }
+                for row in rows
+            ],
+        }
+    finally:
+        db.close()
 
 
 def _normalize_telemetry_payload(payload: dict[str, Any]) -> tuple[str, dict[str, Any]]:
@@ -149,11 +353,12 @@ async def receive_telemetry(
     x_api_key: Optional[str] = Header(default=None),
     authorization: Optional[str] = Header(default=None),
 ):
-    if not settings.TELEMETRY_API_KEY:
-        raise HTTPException(status_code=503, detail="Telemetry upload is not configured")
-    provided_key = _extract_api_key(x_api_key, authorization)
-    if not provided_key or not hmac.compare_digest(provided_key, settings.TELEMETRY_API_KEY):
-        raise HTTPException(status_code=401, detail="Invalid API key")
+    _verify_api_key(
+        settings.TELEMETRY_API_KEY,
+        x_api_key,
+        authorization,
+        "Telemetry upload is not configured",
+    )
 
     device_id, normalized_payload = _normalize_telemetry_payload(payload)
 
@@ -168,6 +373,11 @@ async def receive_telemetry(
         raise HTTPException(status_code=422, detail="Telemetry must contain valid JSON values") from exc
 
     received_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    bridge_identifiers = [
+        device_id,
+        str(normalized_payload.get("bridge") or "").strip(),
+        str(normalized_payload.get("bridge_mac") or "").strip(),
+    ]
     db = SessionLocal()
     try:
         record = db.query(models.DeviceTelemetry).filter_by(device_id=device_id).first()
@@ -176,6 +386,11 @@ async def receive_telemetry(
             db.add(record)
         record.received_at = received_at
         record.payload = payload_json
+        commands_payload = _pop_pending_gateway_commands(
+            db,
+            bridge_identifiers=bridge_identifiers,
+            dispatched_at=received_at,
+        )
         db.commit()
     finally:
         db.close()
@@ -190,7 +405,7 @@ async def receive_telemetry(
         "status": "ok",
         "device_id": device_id,
         "received_at": event["received_at"],
-        "commands": [],
+        "commands": commands_payload,
     }
 
 @app.get("/api/v1/telemetry/latest")

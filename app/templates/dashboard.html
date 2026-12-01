@@ -177,6 +177,8 @@
                     <div class="metric"><span class="metric-label">Температура підлоги</span><strong class="metric-value" data-field="b_floor" data-unit=" °C">—</strong></div>
                     <div class="metric"><span class="metric-label">Газ / метан MQ2</span><strong class="metric-value" data-field="b_gaz" data-unit=" ppm">—</strong></div>
                     <div class="metric"><span class="metric-label">Пакет Bluetooth</span><strong class="metric-value" data-field="last_bt_msg">—</strong></div>
+                    <div class="metric"><span class="metric-label">Мін. температура (межа)</span><strong class="metric-value" data-field="b_min_temp" data-unit=" °C">—</strong></div>
+                    <div class="metric"><span class="metric-label">Макс. температура (межа)</span><strong class="metric-value" data-field="b_max_temp" data-unit=" °C">—</strong></div>
                 </div>
             </article>
             <article class="panel">
@@ -208,7 +210,7 @@
                 </div>
             </article>
             <article class="panel">
-                <div class="panel-head"><div><h2>Реле модулів контролю</h2><p class="panel-note">Стан з останнього пакета · віддалені команди ще не підключені</p></div></div>
+                <div class="panel-head"><div><h2>Реле модулів контролю</h2><p class="panel-note">Стан з останнього пакета · черга команд шлюзу</p></div></div>
                 <div class="relay-grid">
                     <div class="relay"><span class="relay-name">Модуль B · Реле 1</span><strong class="relay-state" data-state="rb1">—</strong></div>
                     <div class="relay"><span class="relay-name">Модуль B · Реле 2</span><strong class="relay-state" data-state="rb2">—</strong></div>
@@ -234,6 +236,7 @@
     let latestPayload = null;
     let latestReceivedAt = null;
     let selectedSlot = null;
+    let activeSlotHasData = true;
 
     function displayValue(value, unit) {
         if (value === undefined || value === null || value === "") return "—";
@@ -265,6 +268,7 @@
         if (!payload || !Array.isArray(payload.gateways) || payload.gateways.length === 0) {
             gatewayBar.hidden = true;
             return {
+                hasData: true,
                 nodeData: payload,
                 nodeMac: payload ? (payload.mac || payload.bridge_mac || "—") : "—",
                 deviceLabel: payload ? (payload.device_id || "ESP8266-GW") : "ESP8266-GW",
@@ -288,13 +292,24 @@
             btn.type = "button";
             btn.className = `gw-tab${gw.slot === selectedSlot ? " active" : ""}${gw.has_data ? " has-data" : ""}`;
             btn.textContent = gw.slot.toUpperCase();
-            btn.title = `${gw.observed_mac || gw.expected_mac || gw.slot} · ${gw.last_seen || "Немає даних"}`;
+            btn.title = `${gw.observed_mac || gw.expected_mac || gw.slot} · ${gw.has_data ? (gw.last_seen || "Активний") : "Очікує даних"}`;
             btn.onclick = () => {
                 selectedSlot = gw.slot;
                 render(latestPayload, latestReceivedAt);
             };
             gatewayTabs.appendChild(btn);
         });
+
+        const hasData = Boolean(activeFromList.has_data);
+        if (!hasData) {
+            return {
+                hasData: false,
+                nodeData: {},
+                nodeMac: activeFromList.expected_mac || payload.bridge_mac || "—",
+                deviceLabel: `${activeFromList.slot.toUpperCase()} · очікує даних`,
+                gatewayUptimeMs: Number.isFinite(payload.uptime_ms) ? payload.uptime_ms : undefined,
+            };
+        }
 
         const mergedNode = Object.assign(
             {},
@@ -306,6 +321,7 @@
             : `${activeFromList.slot} · ${payload.bridge || "ESP8266"}`;
 
         return {
+            hasData: true,
             nodeData: mergedNode,
             nodeMac: activeFromList.observed_mac || mergedNode.mac || activeFromList.expected_mac || payload.bridge_mac || "—",
             deviceLabel: nodeLabel,
@@ -328,7 +344,8 @@
         dashboard.hidden = false;
 
         const view = resolveGatewayView(data);
-        const node = view.nodeData || {};
+        activeSlotHasData = view.hasData;
+        const node = view.hasData ? (view.nodeData || {}) : {};
 
         document.getElementById("device-id").textContent = view.deviceLabel;
         document.getElementById("device-mac").textContent = view.nodeMac;
@@ -336,7 +353,7 @@
             ? new Date(receivedAt).toLocaleString("uk-UA")
             : "—";
         document.getElementById("wifi-rssi").textContent =
-            Number.isFinite(node.rssi) ? `${node.rssi} dBm` : "—";
+            view.hasData && Number.isFinite(node.rssi) ? `${node.rssi} dBm` : "—";
         document.getElementById("uptime").textContent =
             Number.isFinite(view.gatewayUptimeMs)
                 ? `${Math.floor(view.gatewayUptimeMs / 3600000)} год`
@@ -344,11 +361,11 @@
 
         document.querySelectorAll("[data-field]").forEach((element) => {
             const key = element.dataset.field;
-            element.textContent = displayValue(node[key], element.dataset.unit);
+            element.textContent = view.hasData ? displayValue(node[key], element.dataset.unit) : "—";
         });
         ["bt_ok", "power_220v_off", "alarm_active", "alarm_triggered",
          "rb1", "rb2", "rb3", "rb4", "rc1", "rc2", "rc3", "rc4"]
-            .forEach((key) => setState(key, node[key]));
+            .forEach((key) => setState(key, view.hasData ? node[key] : undefined));
         updateDeviceStatus();
     }
 
@@ -356,7 +373,13 @@
         const received = latestReceivedAt ? new Date(latestReceivedAt).getTime() : 0;
         const online = received > 0 && Date.now() - received < 5 * 60 * 1000;
         statusBox.className = `status ${online ? "online" : "offline"}`;
-        statusText.textContent = online ? "Шлюз ESP8266 передає дані" : "Дані застаріли";
+        if (!online) {
+            statusText.textContent = "Дані застаріли";
+        } else if (!activeSlotHasData) {
+            statusText.textContent = "Шлюз ESP8266 онлайн · слот порожній";
+        } else {
+            statusText.textContent = "Шлюз ESP8266 передає дані";
+        }
     }
 
     async function fetchLatest() {

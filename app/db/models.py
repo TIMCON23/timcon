@@ -45,3 +45,17 @@ class DeviceTelemetry(Base):
     device_id = Column(String(64), unique=True, index=True, nullable=False)
     received_at = Column(DateTime, nullable=False, index=True)
     payload = Column(Text, nullable=False)
+
+
+class GatewayCommand(Base):
+    __tablename__ = "gateway_commands"
+
+    id = Column(Integer, primary_key=True, index=True)
+    bridge_id = Column(String(64), nullable=True, index=True)
+    target = Column(String(32), nullable=False, default="gw1")
+    mac = Column(String(32), nullable=True)
+    mod = Column(String(8), nullable=False, default="C")
+    ch = Column(Integer, nullable=False)
+    state = Column(Integer, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
+    dispatched_at = Column(DateTime, nullable=True, index=True)
