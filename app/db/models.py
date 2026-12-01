@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Float, DateTime, Boolean, ForeignKey
+from sqlalchemy import Column, Integer, String, Float, DateTime, Boolean, ForeignKey, Text
 from sqlalchemy.orm import declarative_base
 from datetime import datetime
 
@@ -37,3 +37,11 @@ class AnomalyLog(Base):
     score_autoencoder = Column(Float, nullable=True)
     
     is_critical = Column(Boolean, default=False)
+
+class DeviceTelemetry(Base):
+    __tablename__ = "device_telemetry"
+
+    id = Column(Integer, primary_key=True, index=True)
+    device_id = Column(String(64), unique=True, index=True, nullable=False)
+    received_at = Column(DateTime, nullable=False, index=True)
+    payload = Column(Text, nullable=False)

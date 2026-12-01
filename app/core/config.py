@@ -14,6 +14,11 @@ class Settings(BaseSettings):
     MQTT_PORT: int = 1883
     MQTT_KEEPALIVE: int = 60
     MQTT_TOPIC_PREFIX: str = "timcon"
+
+    # Authenticates telemetry uploads from ESP32 devices.
+    TELEMETRY_API_KEY: str = ""
+    # Remote relay control is disabled until a separate key is configured.
+    CONTROL_API_KEY: str = ""
     
     # Security
     SECRET_KEY: str = "CHANGE_THIS_IN_PRODUCTION"

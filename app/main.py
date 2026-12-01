@@ -1,12 +1,15 @@
-from fastapi import FastAPI # Імпорт основного класу FastAPI для створення додатку
+from fastapi import FastAPI, Header, HTTPException # Імпорт основних класів FastAPI
 from fastapi.staticfiles import StaticFiles # Імпорт для роботи зі статичними файлами (CSS/JS)
 from app.core.config import get_settings # Функція отримання налаштувань проекту
 from app.db import models # Імпорт моделей бази даних
-from app.db.database import engine # Об'єкт двигуна бази даних SQLAlchemy
+from app.db.database import engine, SessionLocal # Об'єкти роботи з базою даних
 from app.mqtt_client import mqtt_handler # Наш обробник MQTT повідомлень
 import contextlib # Модуль для створення асинхронних менеджерів контексту
 from pydantic import BaseModel # Клас для створення схем валідації вхідних даних
 import json # Модуль для роботи з форматом даних JSON
+import hmac
+from datetime import datetime, timezone
+from typing import Any, Optional
 
 # Схема даних для запиту на керування реле (те, що приходить від кнопок інтерфейсу)
 class RelayControlRequest(BaseModel): # Визначаємо структуру JSON-об'єкта команди
@@ -76,11 +79,19 @@ async def read_root(request: Request): # Функція обробки запи�
 
 @app.get("/health") # Маршрут для перевірки стану працездатності сервера
 def health_check(): # Проста функція перевірки
-    return {"status": "ok", "mqtt": "connected"} # Повертає статус успіху
+    mqtt_connected = mqtt_handler.client.is_connected()
+    return {"status": "ok", "mqtt": "connected" if mqtt_connected else "disconnected"}
 
 # Новий ендпоінт для отримання команд від кнопок інтерфейсу
 @app.post("/api/v1/control") # Приймає POST запит на керування реле
-async def control_relay(data: RelayControlRequest): # Отримує дані валідовані за схемою
+async def control_relay(
+    data: RelayControlRequest,
+    x_api_key: Optional[str] = Header(default=None),
+): # Отримує дані валідовані за схемою
+    if not settings.CONTROL_API_KEY:
+        raise HTTPException(status_code=503, detail="Remote relay control is disabled")
+    if not hmac.compare_digest(x_api_key or "", settings.CONTROL_API_KEY):
+        raise HTTPException(status_code=401, detail="Invalid API key")
     # Формуємо назву топіка MQTT для конкретного модуля
     topic = f"timcon/{data.agent_id}/control" #
     # Перетворюємо стан реле у JSON-повідомлення
@@ -89,6 +100,63 @@ async def control_relay(data: RelayControlRequest): # Отримує дані в
     mqtt_handler.client.publish(topic, message) #
     # Повертаємо підтвердження браузеру
     return {"status": "sent", "topic": topic} #
+
+@app.post("/api/v1/telemetry")
+async def receive_telemetry(
+    payload: dict[str, Any],
+    x_api_key: Optional[str] = Header(default=None),
+):
+    if not settings.TELEMETRY_API_KEY:
+        raise HTTPException(status_code=503, detail="Telemetry upload is not configured")
+    if not hmac.compare_digest(x_api_key or "", settings.TELEMETRY_API_KEY):
+        raise HTTPException(status_code=401, detail="Invalid API key")
+
+    device_id = payload.get("device_id")
+    if not isinstance(device_id, str) or not device_id.strip() or len(device_id) > 64:
+        raise HTTPException(status_code=422, detail="device_id must be a non-empty string of at most 64 characters")
+    device_id = device_id.strip()
+
+    try:
+        payload_json = json.dumps(payload, allow_nan=False, separators=(",", ":"), ensure_ascii=False)
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail="Telemetry must contain valid JSON values") from exc
+
+    received_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    db = SessionLocal()
+    try:
+        record = db.query(models.DeviceTelemetry).filter_by(device_id=device_id).first()
+        if record is None:
+            record = models.DeviceTelemetry(device_id=device_id)
+            db.add(record)
+        record.received_at = received_at
+        record.payload = payload_json
+        db.commit()
+    finally:
+        db.close()
+
+    event = {
+        "type": "telemetry",
+        "received_at": received_at.isoformat() + "Z",
+        "data": payload,
+    }
+    await manager.broadcast(json.dumps(event, allow_nan=False, ensure_ascii=False))
+    return {"status": "ok", "device_id": device_id, "received_at": event["received_at"]}
+
+@app.get("/api/v1/telemetry/latest")
+def get_latest_telemetry():
+    db = SessionLocal()
+    try:
+        record = db.query(models.DeviceTelemetry).order_by(
+            models.DeviceTelemetry.received_at.desc()
+        ).first()
+        if record is None:
+            return {"data": None, "received_at": None}
+        return {
+            "data": json.loads(record.payload),
+            "received_at": record.received_at.isoformat() + "Z",
+        }
+    finally:
+        db.close()
 
 from app.api.websockets import manager # Імпорт менеджера з'єднань WebSocket
 from fastapi import WebSocket # Імпорт класу WebSocket з FastAPI
