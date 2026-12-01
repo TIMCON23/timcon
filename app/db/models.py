@@ -1,0 +1,39 @@
+from sqlalchemy import Column, Integer, String, Float, DateTime, Boolean, ForeignKey
+from sqlalchemy.orm import declarative_base
+from datetime import datetime
+
+Base = declarative_base()
+
+class SensorData(Base):
+    __tablename__ = "sensor_data"
+
+    id = Column(Integer, primary_key=True, index=True)
+    timestamp = Column(DateTime, default=datetime.utcnow, index=True)
+    agent_id = Column(String, index=True)  # Module A, B, C or specific ID
+    
+    # Common Environmental Metrics
+    temperature = Column(Float, nullable=True)
+    humidity = Column(Float, nullable=True)
+    pressure = Column(Float, nullable=True)
+    co2 = Column(Float, nullable=True)
+    
+    # System Status
+    voltage = Column(Float, nullable=True)
+    signal_strength = Column(Float, nullable=True)  # RSSI for LoRa/WiFi
+    
+    # Actuators (stored as JSON string or individual flags if fixed)
+    relay_state = Column(String, nullable=True) # e.g. "{"fan": "on", "heater": "off"}"
+
+class AnomalyLog(Base):
+    __tablename__ = "anomaly_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    timestamp = Column(DateTime, default=datetime.utcnow)
+    agent_id = Column(String, index=True)
+    description = Column(String)
+    
+    # Scores from Models
+    score_isolation_forest = Column(Float, nullable=True)
+    score_autoencoder = Column(Float, nullable=True)
+    
+    is_critical = Column(Boolean, default=False)

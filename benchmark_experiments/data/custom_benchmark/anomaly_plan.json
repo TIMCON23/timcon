@@ -1,0 +1,49 @@
+[
+  {
+    "type": "gradual_drift",
+    "start": 6000,
+    "drift_rate": 0.005,
+    "drift_type": "quadratic",
+    "sensors": [
+      "Temperature_1",
+      "Temperature_2"
+    ]
+  },
+  {
+    "type": "gradual_drift",
+    "start": 6500,
+    "drift_rate": 0.008,
+    "drift_type": "exponential",
+    "sensors": [
+      "Pressure_1"
+    ]
+  },
+  {
+    "type": "sudden_shift",
+    "start": 7500,
+    "magnitude": 15.0,
+    "sensors": [
+      "Pressure_1",
+      "Pressure_2"
+    ]
+  },
+  {
+    "type": "oscillation",
+    "start": 8000,
+    "amplitude": 8.0,
+    "frequency": 0.05,
+    "sensors": [
+      "Flow_Rate_1",
+      "Flow_Rate_2"
+    ]
+  },
+  {
+    "type": "variance_increase",
+    "start": 8500,
+    "factor": 4.0,
+    "sensors": [
+      "Level_1",
+      "pH"
+    ]
+  }
+]

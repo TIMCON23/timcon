@@ -1,0 +1,13 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+paho-mqtt
+pandas
+scikit-learn
+tensorflow
+jinja2
+python-multipart
+python-dotenv
+websockets
+pydantic-settings
+pydantic-settings==2.1.0

@@ -1,0 +1,24 @@
+
+ПОРІВНЯННЯ МЕТОДІВ ВИЯВЛЕННЯ АНОМАЛІЙ
+Датасет: NAB Machine Temperature System Failure
+Дата: 2026-04-10
+
+Кращий метод: Isolation Forest (F1-Score = 0.4819)
+
+Isolation Forest:
+  - Precision: 0.4651
+  - Recall: 0.5000
+  - F1-Score: 0.4819
+  - AUC-ROC: 0.9415
+  - Виявлено аномалій: 516
+  - Час: 0.50 с
+
+Autoencoder:
+  - Precision: 0.4537
+  - Recall: 0.5000
+  - F1-Score: 0.4757
+  - AUC-ROC: 0.9407
+  - Виявлено аномалій: 529
+  - Час: 7.29 с
+
+Ground-truth: 4 подій, 960 точок-аномалій

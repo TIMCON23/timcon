@@ -1,0 +1,5 @@
+﻿Method,Detected Anomalies,Silhouette Score (DBSCAN),Average Confidence (DCM)
+Isolation Forest,18,,
+DBSCAN,30,-0.10812770970543512,
+Autoencoder,18,,
+DCM (Double Control),10,,0.012407407407407405

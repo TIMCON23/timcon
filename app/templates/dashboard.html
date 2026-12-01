@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>TIMCON - Incubator Module A</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #e9ecef; margin: 0; padding-bottom: 120px; }
+        nav { background: #2c3e50; padding: 15px; text-align: center; }
+        nav a { color: #ecf0f1; margin: 0 20px; text-decoration: none; font-weight: bold; padding: 8px 15px; border-radius: 5px; transition: 0.3s; }
+        nav a.active { background: #e67e22; color: white; }
+        
+        header { 
+            position: relative; 
+            text-align: center; 
+            padding: 30px; 
+            background: white; 
+            margin-bottom: 20px; 
+            border-bottom: 1px solid #ddd;
+            min-height: 140px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        header h1 { margin: 0; font-size: 2.5rem; color: #2c3e50; }
+        header .brand { color: #e67e22; font-weight: 900; letter-spacing: 2px; }
+        header p { color: #7f8c8d; font-size: 1.2rem; margin: 5px 0; font-style: italic; }
+
+        /* Оновлений розширений погодний віджет */
+        .weather-widget {
+            position: absolute;
+            top: 10px;
+            left: 15px;
+            width: 320px;
+            background: rgba(44, 62, 80, 0.95);
+            backdrop-filter: blur(10px);
+            color: white;
+            padding: 12px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            border: 1px solid rgba(255,255,255,0.1);
+            z-index: 10;
+            text-align: left;
+        }
+
+        .weather-header {
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            color: #f1c40f;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            padding-bottom: 3px;
+            margin-bottom: 5px;
+            white-space: nowrap;
+        }
+
+        .weather-main {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+
+        .weather-temp-box {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .weather-temp-val { font-size: 1.8rem; font-weight: bold; }
+        
+        .weather-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px;
+            font-size: 0.75rem;
+            color: #ecf0f1;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding-top: 5px;
+        }
+
+        .weather-item { color: #bdc3c7; }
+        .weather-value { color: white; font-weight: bold; }
+
+        .container { width: 95%; max-width: 1200px; margin: 0 auto; }
+        .relay-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .relay-card { padding: 25px; border-radius: 15px; text-align: center; color: white; box-shadow: 0 4px 10px rgba(0,0,0,0.15); transition: 0.4s; }
+        .status-on { background: #2ecc71; border: 2px solid #27ae60; }
+        .status-off { background: #e74c3c; border: 2px solid #c0392b; }
+        .btn-group { display: flex; gap: 8px; justify-content: center; margin-top: 15px; }
+        .btn { border: 1px solid white; padding: 8px 12px; border-radius: 6px; cursor: pointer; background: rgba(255,255,255,0.2); color: white; font-weight: bold; font-size: 0.8rem; }
+        .btn:hover { background: white; color: #333; }
+        .charts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        .chart-card { background: white; padding: 15px; border-radius: 12px; height: 200px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .log-window { position: fixed; bottom: 0; width: 100%; height: 100px; background: #1a1a1a; color: #00ff00; padding: 10px; overflow-y: auto; font-family: monospace; font-size: 11px; border-top: 3px solid #e67e22; }
+    .status-widget {
+        position: absolute;
+        top: 10px;
+        right: 15px; /* Симетрично з іншого боку */
+        width: 320px;
+        background: rgba(39, 174, 96, 0.9); /* Зелений відтінок для статусу */
+        backdrop-filter: blur(10px);
+        color: white;
+        padding: 12px;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        border: 1px solid rgba(255,255,255,0.1);
+        z-index: 10;
+        text-align: left;
+    }
+
+    .data-card-value {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #e67e22;
+        display: block;
+        margin-bottom: 5px;
+    }
+
+    .status-badge {
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-size: 0.65rem;
+        text-transform: uppercase;
+        margin-right: 4px;
+        background: rgba(255,255,255,0.2);
+    }
+    
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="/module_d">Будинок</a>
+        <a href="/" class="active">Інкубатор</a>
+        <a href="/module_b">Брудер</a>
+        <a href="/module_c">Бройлерник</a>
+        <a href="/module_e">Теплиця</a>
+        <a href="/module_f">Рибник</a>
+        <a href="/module_n">Вегетарій</a>
+        <a href="/module_k">Оранжерея</a>
+    </nav>
+    
+    <header>
+        <div id="weather-info" class="weather-widget">
+            <div class="weather-header" id="weather-time-header">Погода назовні станом на --</div>
+            
+            <div class="weather-main">
+                <div class="weather-temp-box">
+                    <img id="w-icon" src="" alt="" style="width: 45px; height: 45px; display: none;">
+                    <span id="w-temp" class="weather-temp-val">--.-°C</span>
+                </div>
+                <div style="text-align: right;">
+                    <span id="w-desc" style="color: #f1c40f; font-size: 0.8rem; text-transform: capitalize; font-weight: bold;">--</span><br>
+                    <span style="font-size: 0.7rem; color: #bdc3c7;">Відчувається: <span id="w-feels" style="color:white;">--.-°C</span></span>
+                </div>
+            </div>
+
+            <div class="weather-grid">
+                <div><span class="weather-item">Вологість:</span> <span id="w-hum" class="weather-value">--</span>%</div>
+                <div><span class="weather-item">Тиск:</span> <span id="w-press" class="weather-value">--</span> мм</div>
+                <div><span class="weather-item">Вітер:</span> <span id="w-wind" class="weather-value">--</span> м/с</div>
+                <div><span class="weather-item">Пориви:</span> <span id="w-gust" class="weather-value">--</span> м/с</div>
+                <div><span class="weather-item">Видимість:</span> <span id="w-vis" class="weather-value">--</span> км</div>
+                <div><span class="weather-item">Хмарність:</span> <span id="w-clouds" class="weather-value">--</span>%</div>
+            </div>
+            
+            <div class="weather-city" style="font-size: 0.7rem; display: flex; justify-content: space-between;">
+                <span>📍 Івано-Франківськ</span>
+                <span id="w-coord" style="font-size: 0.6rem; opacity: 0.7;">--</span>
+            </div>
+        </div>
+
+        <div>
+            <h1><span class="brand">TIMCON</span> </h1>
+            <p>Модуль А (Інкубатор)</p>
+        </div>
+        <div class="status-widget">
+        <div class="weather-header">Статус системи: <span id="inc-mode"></span></div>
+        <div class="weather-main">
+            <div style="font-size: 1.2rem; font-weight: bold;">
+                День: <span id="inc-dey">--</span> | Яєць: <span id="inc-num">--</span>
+            </div>
+        </div>
+        <div class="weather-grid" style="border-top: 1px solid rgba(255,255,255,0.2);">
+            <div><span class="weather-item">Мережа 220V:</span> <span id="st-v" class="weather-value">--</span></div>
+            <div><span class="weather-item">Вода в баку:</span> <span id="st-w" class="weather-value">--</span></div>
+            <div><span class="weather-item">Датчик SI:</span> <span id="st-si" class="weather-value">--</span></div>
+            <div><span class="weather-item">Шина DS:</span> <span id="st-ds" class="weather-value">--</span></div>
+        </div>
+    </div>
+    </header>
+
+    <div class="container">
+        <h3 style="color: #555;">Керування реле:</h3>
+        <div id="relay-container" class="relay-grid"></div>
+        <h3 style="color: #555;">Показники сенсорів:</h3>
+        <div id="charts-wrapper" class="charts-grid"></div>
+    </div>
+    <div id="log" class="log-window"></div>
+
+    <script>
+    const currentAgent = "Module_A";
+    const relayContainer = document.getElementById("relay-container");
+    const chartsWrapper = document.getElementById("charts-wrapper");
+    const logDiv = document.getElementById("log");
+    const charts = {};
+    
+    const weatherApiKey = "1d23754f3d7fa2cd61930317d11fa1c0"; 
+    const weatherCity = "Ivano-Frankivsk,UA";
+    const weatherUrl = `https://api.openweathermap.org/data/2.5/weather?q=${weatherCity}&appid=${weatherApiKey}&units=metric&lang=uk`;  
+
+    function sendCommand(relayName, state) {
+        fetch('/api/v1/control', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ agent_id: currentAgent, relay_name: relayName, state: state })
+        });
+    }
+
+    function updateRelays(relays) {
+        for (const [name, state] of Object.entries(relays)) {
+            let id = `relay-${name}`;
+            let el = document.getElementById(id);
+            if (!el) {
+                el = document.createElement("div");
+                el.id = id;
+                relayContainer.appendChild(el);
+            }
+            el.className = `relay-card ${state === 'on' ? 'status-on' : 'status-off'}`;
+            el.innerHTML = `<h3 style="margin:0;">${name.toUpperCase()}</h3><p style="margin:5px 0;">СТАН: ${state.toUpperCase()}</p><div class="btn-group">
+                <button class="btn" onclick="sendCommand('${name}', 'on')">ON</button>
+                <button class="btn" onclick="sendCommand('${name}', 'off')">OFF</button></div>`;
+        }
+    }
+
+    function updateChart(key, value, time) {
+        if (!charts[key]) {
+            const card = document.createElement("div");
+            card.className = "chart-card";
+            // Додано спан для цифрового значення над графіком
+            card.innerHTML = `
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+                    <h4 style="margin:0; font-size:0.9rem;">${key.toUpperCase()}</h4>
+                    <span id="val-${key}" style="font-weight:bold; color:#e67e22; font-size:1.1rem;">--</span>
+                </div>
+                <canvas id="canvas-${key}"></canvas>`;
+            chartsWrapper.appendChild(card);
+            const ctx = document.getElementById(`canvas-${key}`).getContext('2d');
+            charts[key] = new Chart(ctx, {
+                type: 'line',
+                data: { labels: [], datasets: [{ label: key, data: [], borderColor: '#3498db', tension: 0.3, pointRadius: 0, fill: true, backgroundColor: 'rgba(52, 152, 219, 0.1)' }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: {display: false} }, scales: { x: { display: false }, y: { ticks: { font: {size: 10} } } } }
+            });
+        }
+        
+        // Оновлюємо цифрове значення над графіком
+        const valEl = document.getElementById(`val-${key}`);
+        if(valEl) valEl.innerText = typeof value === 'number' ? value.toFixed(2) : value;
+
+        const chart = charts[key];
+        if (chart.data.labels.length > 20) { chart.data.labels.shift(); chart.data.datasets[0].data.shift(); }
+        chart.data.labels.push(time);
+        chart.data.datasets[0].data.push(value);
+        chart.update('none');
+    }
+
+    const ws = new WebSocket(`ws://${window.location.host}/ws/live`);
+    ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        if (data.agent_id === currentAgent) {
+            const time = new Date().toLocaleTimeString();
+            
+            // Оновлення реле
+            if (data.relay_state) updateRelays(data.relay_state);
+            
+            // Логіка для "Статус Віджета" інкубатора (правій картці)
+            if (data.routing !== undefined) {
+                const modes = ["Кури-несучки", "Бройлер", "Індики", "Качки", "Перепели", "Фазани"];
+                document.getElementById("inc-mode").innerText = modes[data.routing] || "Unknown";
+            }
+            if (data.dey !== undefined) document.getElementById("inc-dey").innerText = data.dey;
+            if (data.number !== undefined) document.getElementById("inc-num").innerText = data.number;
+            
+            // Оновлення статусів (OK/ERR/ALARM)
+            if (data.v !== undefined) document.getElementById("st-v").innerText = data.v === 1 ? "220V OK" : "NO POWER";
+            if (data.w !== undefined) document.getElementById("st-w").innerText = data.w === 1 ? "Є ВОДА" : "ПУСТО";
+            if (data.Si7021 !== undefined) document.getElementById("st-si").innerText = data.Si7021 === 1 ? "OK" : "ERR";
+            if (data.DS18b20 !== undefined) document.getElementById("st-ds").innerText = data.DS18b20 === 1 ? "OK" : "ERR";
+
+            // Обробка всіх числових даних для графіків
+            Object.keys(data).forEach(k => {
+                if(typeof data[k] === 'number' && k !== 'agent_id' && k !== 'routing' && k !== 'w' && k !== 'v' && k !== 'Si7021' && k !== 'DS18b20' && k !== 'RTC_ds1307') {
+                    updateChart(k, data[k], time);
+                }
+            });
+
+            const entry = document.createElement("div");
+            entry.innerHTML = `<span>${time} - [Data Pack] T:${data.t}°C H:${data.h}% CO2:${data.CO2}</span>`;
+            logDiv.prepend(entry);
+            if(logDiv.childNodes.length > 50) logDiv.removeChild(logDiv.lastChild);
+        }
+    };
+
+    async function fetchExternalWeather() {
+        try {
+            const response = await fetch(weatherUrl);
+            if (!response.ok) throw new Error('Помилка завантаження погоди');
+            const data = await response.json();
+            
+            const now = new Date(); 
+            const days = ['нд', 'пн', 'вт', 'ср', 'чт', 'пт', 'сб'];
+            const dayName = days[now.getDay()];
+            const dateStr = now.toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit' });
+            const timeStr = now.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
+            
+            document.getElementById("weather-time-header").innerText = `Погода назовні станом на ${dayName}, ${dateStr} ${timeStr}`;
+
+            document.getElementById("w-temp").innerText = `${data.main.temp.toFixed(1)}°C`;
+            document.getElementById("w-feels").innerText = `${data.main.feels_like.toFixed(1)}°C`;
+            const pressureMmHg = Math.round(data.main.pressure * 0.75006);
+            document.getElementById("w-press").innerText = pressureMmHg;
+            document.getElementById("w-hum").innerText = data.main.humidity;
+            document.getElementById("w-wind").innerText = data.wind.speed;
+            document.getElementById("w-gust").innerText = data.wind.gust ? data.wind.gust : '0';
+            document.getElementById("w-vis").innerText = (data.visibility / 1000).toFixed(1);
+            document.getElementById("w-clouds").innerText = data.clouds.all;
+            document.getElementById("w-desc").innerText = data.weather[0].description;
+            document.getElementById("w-coord").innerText = `Lat: ${data.coord.lat} Lon: ${data.coord.lon}`;
+            
+            const iconCode = data.weather[0].icon;
+            const iconImg = document.getElementById("w-icon");
+            iconImg.src = `https://openweathermap.org/img/wn/${iconCode}@2x.png`;
+            iconImg.onload = () => iconImg.style.display = "block";
+            
+            console.log(`[${timeStr}] Інформер оновлено.`);
+        } catch (error) {
+            console.error("Помилка віджета:", error);
+        }
+    }
+
+    setInterval(fetchExternalWeather, 120000);
+    fetchExternalWeather();
+</script>
+</body>
+</html>

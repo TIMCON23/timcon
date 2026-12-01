@@ -1,0 +1,504 @@
+__________________ 
+Meteo: 
+temp: 20.83oC;
+hum: 49.35%RH;
+pres: 746.56mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 699ppm.
+Temp Rele6: 24oC.
+__________________ 
+Meteo: 
+temp: 20.32oC;
+hum: 49.79%RH;
+pres: 746.62mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 698ppm.
+Temp Rele6: 24oC.
+__________________ 
+Meteo: 
+temp: 20.23oC;
+hum: 49.45%RH;
+pres: 746.57mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 627ppm.
+Temp Rele6: 24oC.
+__________________ 
+Meteo: 
+temp: 21.16oC;
+hum: 49.18%RH;
+pres: 746.58mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 632ppm.
+Temp Rele6: 25oC.
+__________________ 
+Meteo: 
+temp: 21.38oC;
+hum: 48.30%RH;
+pres: 746.49mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 715ppm.
+Temp Rele6: 24oC.
+__________________ 
+Meteo: 
+temp: 20.89oC;
+hum: 48.79%RH;
+pres: 746.45mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 711ppm.
+Temp Rele6: 24oC.
+__________________ 
+Meteo: 
+temp: 20.59oC;
+hum: 49.20%RH;
+pres: 746.45mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 553ppm.
+Temp Rele6: 24oC.
+__________________ 
+Meteo: 
+temp: 20.86oC;
+hum: 49.95%RH;
+pres: 746.42mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 697ppm.
+Temp Rele6: 24oC.
+__________________ 
+Meteo: 
+temp: 20.50oC;
+hum: 50.06%RH;
+pres: 746.52mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 663ppm.
+Temp Rele6: 24oC.
+__________________ 
+Meteo: 
+temp: 21.10oC;
+hum: 48.61%RH;
+pres: 746.40mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 666ppm.
+Temp Rele6: 25oC.
+__________________ 
+Meteo: 
+temp: 21.49oC;
+hum: 48.14%RH;
+pres: 746.38mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 619ppm.
+Temp Rele6: 25oC.
+__________________ 
+Meteo: 
+temp: 21.42oC;
+hum: 46.97%RH;
+pres: 746.42mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 718ppm.
+Temp Rele6: 25oC.
+__________________ 
+Meteo: 
+temp: 21.39oC;
+hum: 46.37%RH;
+pres: 746.41mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 645ppm.
+Temp Rele6: 25oC.
+__________________ 
+Meteo: 
+temp: 21.28oC;
+hum: 47.28%RH;
+pres: 746.35mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 732ppm.
+Temp Rele6: 25oC.
+__________________ 
+Meteo: 
+temp: 20.92oC;
+hum: 47.51%RH;
+pres: 746.41mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 576ppm.
+Temp Rele6: 25oC.
+__________________ 
+Meteo: 
+temp: 21.10oC;
+hum: 46.89%RH;
+pres: 746.34mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 707ppm.
+Temp Rele6: 25oC.
+__________________ 
+Meteo: 
+temp: 20.86oC;
+hum: 47.31%RH;
+pres: 746.35mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 575ppm.
+Temp Rele6: 25oC.
+__________________ 
+Meteo: 
+temp: 21.12oC;
+hum: 47.26%RH;
+pres: 746.27mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 743ppm.
+Temp Rele6: 24oC.
+__________________ 
+Meteo: 
+temp: 21.23oC;
+hum: 47.13%RH;
+pres: 746.26mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 731ppm.
+Temp Rele6: 24oC.
+__________________ 
+Meteo: 
+temp: 20.91oC;
+hum: 46.83%RH;
+pres: 746.23mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 585ppm.
+Temp Rele6: 25oC.
+__________________ 
+Meteo: 
+temp: 20.81oC;
+hum: 47.28%RH;
+pres: 746.19mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 586ppm.
+Temp Rele6: 25oC.
+__________________ 
+Meteo: 
+temp: 21.34oC;
+hum: 46.95%RH;
+pres: 746.11mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 725ppm.
+Temp Rele6: 25oC.
+AT+CMGDA="DEL ALL"
+OK
+
+counter_Restarts: 5
+Restart module...
+Start!
+ATE1
+OK
+
+AT+DDET=1
+OK
+
+AT+CLIP=1
+OK
+
+AT+CMGDA="DEL ALL"
+OK
+
+AT+SAPBR=0,1
+ERROR
+
+AT+CLTS=1
+OK
+
+AT+CSCS="GSM"
+OK
+
+AT+CMGF=1
+OK
+
+AT&W
+OK
+
+AT+CSQ
++CSQ: 25,0
+
+OK
+
+AT+SAPBR=3,1,"CONTYPE","GPRS"
+OK
+
+AT+SAPBR=3,1,"APN","ab.kyivstar.net"
+OK
+
+AT+SAPBR=3,1,"USER","kyivstar"
+OK
+
+AT+SAPBR=3,1,"PWD","kyivstar"
+OK
+
+AT+SAPBR=1,1
+OK
+
+AT+CIPGSMLOC=2,1
+T+CIPGSMLOC=2,1
+val =23/05/03,12:35:12
+startClock-23/05/03,
+короткий запис real_Time 1 - 23/05/03,12:35
+отримали з сервера кінець даних в ctring- :35:12
+AT+CCLK="23/05/03,14:35:12+02"
+AT+CCLK="23/05/03,14
+AT&W
+OK
+
+AT+SAPBR=0,1
+OK
+
+AT+CCLK?
++CCLK: "23/05/03,14:35:15+02"
+
+OK
+
+__________________ 
+Meteo: 
+temp: 21.44oC;
+hum: 46.44%RH;
+pres: 746.00mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 709ppm.
+Temp Rele6: 25oC.
+__________________ 
+Meteo: 
+temp: 21.35oC;
+hum: 46.83%RH;
+pres: 746.08mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 564ppm.
+Temp Rele6: 25oC.
+__________________ 
+Meteo: 
+temp: 21.13oC;
+hum: 47.67%RH;
+pres: 746.11mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 639ppm.
+Temp Rele6: 25oC.
+__________________ 
+Meteo: 
+temp: 21.29oC;
+hum: 47.63%RH;
+pres: 745.99mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 722ppm.
+Temp Rele6: 24oC.
+__________________ 
+Meteo: 
+temp: 21.19oC;
+hum: 47.26%RH;
+pres: 745.94mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 730ppm.
+Temp Rele6: 24oC.
+__________________ 
+Meteo: 
+temp: 21.44oC;
+hum: 47.33%RH;
+pres: 745.99mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 630ppm.
+Temp Rele6: 24oC.
+__________________ 
+Meteo: 
+temp: 21.40oC;
+hum: 47.49%RH;
+pres: 745.92mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 727ppm.
+Temp Rele6: 25oC.
+__________________ 
+Meteo: 
+temp: 21.58oC;
+hum: 46.86%RH;
+pres: 745.84mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 732ppm.
+Temp Rele6: 25oC.
+__________________ 
+Meteo: 
+temp: 21.45oC;
+hum: 46.92%RH;
+pres: 745.87mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 735ppm.
+Temp Rele6: 25oC.
+__________________ 
+Meteo: 
+temp: 21.11oC;
+hum: 47.58%RH;
+pres: 745.89mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 571ppm.
+Temp Rele6: 24oC.
+__________________ 
+Meteo: 
+temp: 21.36oC;
+hum: 47.56%RH;
+pres: 745.84mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 726ppm.
+Temp Rele6: 24oC.
+__________________ 
+Meteo: 
+temp: 21.16oC;
+hum: 48.03%RH;
+pres: 745.79mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 593ppm.
+Temp Rele6: 24oC.
+__________________ 
+Meteo: 
+temp: 20.71oC;
+hum: 48.59%RH;
+pres: 745.80mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 695ppm.
+Temp Rele6: 23oC.
+__________________ 
+Meteo: 
+temp: 20.55oC;
+hum: 49.12%RH;
+pres: 745.81mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 569ppm.
+Temp Rele6: 24oC.
+__________________ 
+Meteo: 
+temp: 20.64oC;
+hum: 48.77%RH;
+pres: 745.80mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 557ppm.
+Temp Rele6: 24oC.
+__________________ 
+Meteo: 
+temp: 20.20oC;
+hum: 50.19%RH;
+pres: 745.76mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 558ppm.
+Temp Rele6: 24oC.
+__________________ 
+Meteo: 
+temp: 20.29oC;
+hum: 50.43%RH;
+pres: 745.73mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 562ppm.
+Temp Rele6: 24oC.
+__________________ 
+Meteo: 
+temp: 20.61oC;
+hum: 50.15%RH;
+pres: 745.72mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 723ppm.
+Temp Rele6: 24oC.
+__________________ 
+Meteo: 
+temp: 20.67oC;
+hum: 49.97%RH;
+pres: 745.67mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 734ppm.
+Temp Rele6: 25oC.
+__________________ 
+Meteo: 
+temp: 20.59oC;
+hum: 50.13%RH;
+pres: 745.66mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 739ppm.
+Temp Rele6: 25oC.
+__________________ 
+Meteo: 
+temp: 20.56oC;
+hum: 50.09%RH;
+pres: 745.70mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 573ppm.
+Temp Rele6: 25oC.
+__________________ 
+Meteo: 
+temp: 20.75oC;
+hum: 49.25%RH;
+pres: 745.66mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 560ppm.
+Temp Rele6: 25oC.
+__________________ 
+Meteo: 
+temp: 20.39oC;
+hum: 49.68%RH;
+pres: 745.66mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 583ppm.
+Temp Rele6: 26oC.
+__________________ 
+Meteo: 
+temp: 20.40oC;
+hum: 50.06%RH;
+pres: 745.71mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 603ppm.
+Temp Rele6: 26oC.
+__________________ 
+Meteo: 
+temp: 20.30oC;
+hum: 50.97%RH;
+pres: 745.74mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 731ppm.
+Temp Rele6: 26oC.
+__________________ 
+Meteo: 
+temp: 19.89oC;
+hum: 51.26%RH;
+pres: 745.81mm ht st;
+Climat: 
+Sensor DS18b20 folder!
+GAZ Mehtan: 622ppm.
+Temp Rele6: 26oC.

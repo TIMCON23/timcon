@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TIMCON SYSTEM - Unified SPA</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <nav id="main-nav">
+        <div class="nav-brand">TIMCON <span>SYSTEM</span></div>
+        <div class="nav-links">
+            <a href="#" onclick="showScreen('screen-d')">Будинок</a>
+            <a href="#" onclick="showScreen('screen-a')">Інкубатор</a>
+            <a href="#" onclick="showScreen('screen-b')">Брудер</a>
+            <a href="#" onclick="showScreen('screen-c')">Бройлерник</a>
+            <a href="#" onclick="showScreen('screen-e')">Теплиця</a>
+            <a href="#" onclick="showScreen('screen-f')">Рибник</a>
+            <a href="#" onclick="showScreen('screen-n')">Вегетарій</a>
+            <a href="#" onclick="showScreen('screen-k')">Оранжерея</a>
+            <a href="#" onclick="showScreen('screen-admin')" class="active">Адмін-панель</a>
+        </div>
+        <div id="user-status" class="user-badge">Гість</div>
+    </nav>
+
+    <div id="content-wrapper">
+        <section id="screen-admin" class="screen">
+            <header><h1>Панель адміністратора та ідентифікація</h1></header>
+            <div class="container login-section">
+                <div class="login-card">
+                    <h3>Вхід у систему</h3>
+                    <input type="text" id="username" placeholder="Логін користувача">
+                    <select id="user-role">
+                        <option value="operator">Оператор</option>
+                        <option value="admin">Адміністратор</option>
+                    </select>
+                    <button class="btn-save" onclick="login()">Авторизуватися</button>
+                </div>
+            </div>
+            
+            <div class="container admin-controls" id="admin-inputs" style="display:none;">
+                <div class="admin-grid">
+                    <div class="admin-card">
+                        <h3>Налаштування Інкубатора (Module A)</h3>
+                        <label>К-сть яєць:</label>
+                        <input type="number" id="input-num" value="150">
+                        <label>День інкубації:</label>
+                        <input type="number" id="input-dey" value="1">
+                        <label>Режим (Routing):</label>
+                        <select id="input-routing">
+                            <option value="1">Бройлер</option>
+                            <option value="2">Індики</option>
+                        </select>
+                        <button class="btn-save" onclick="saveAdminData()">Зберегти зміни</button>
+                    </div>
+                    <div class="admin-card">
+                        <h3>Лог системних подій</h3>
+                        <div id="log" class="log-window"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="screen-a" class="screen" style="display:none;">
+            <header>
+                <div id="weather-info" class="weather-widget">
+                    <div id="weather-time-header">Погода...</div>
+                    <span id="w-temp">--.-</span>°C | Вол: <span id="w-hum">--</span>%
+                </div>
+                <h1>Module A: Incubator</h1>
+                <div class="inc-stats">День: <span id="inc-dey">--</span> | Яєць: <span id="inc-num">--</span></div>
+            </header>
+            <div class="container">
+                <div id="relay-container-a" class="relay-grid"></div>
+                <div id="charts-a" class="charts-grid"></div>
+            </div>
+        </section>
+
+        <section id="screen-b" class="screen" style="display:none;"><header><h1>Module B: Брудер</h1></header><div class="container"><div id="charts-b" class="charts-grid"></div></div></section>
+        <section id="screen-c" class="screen" style="display:none;"><header><h1>Module C: Бройлерник</h1></header><div class="container"><div id="charts-c" class="charts-grid"></div></div></section>
+        <section id="screen-d" class="screen" style="display:none;"><header><h1>Module D: Будинок</h1></header><div class="container"><div id="charts-d" class="charts-grid"></div></div></section>
+        <section id="screen-e" class="screen" style="display:none;"><header><h1>Module E: Теплиця</h1></header><div class="container"><div id="charts-e" class="charts-grid"></div></div></section>
+        <section id="screen-f" class="screen" style="display:none;"><header><h1>Module F: Рибник</h1></header><div class="container"><div id="charts-f" class="charts-grid"></div></div></section>
+        <section id="screen-n" class="screen" style="display:none;"><header><h1>Module N: Вегетарій</h1></header><div class="container"><div id="charts-n" class="charts-grid"></div></div></section>
+        <section id="screen-k" class="screen" style="display:none;"><header><h1>Module K: Оранжерея</h1></header><div class="container"><div id="charts-k" class="charts-grid"></div></div></section>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

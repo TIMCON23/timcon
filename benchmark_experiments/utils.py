@@ -1,0 +1,405 @@
+"""
+Utility functions for loading SWaT and WADI datasets.
+Includes data preprocessing, normalization, and attack label extraction.
+"""
+
+import os
+import pandas as pd
+import numpy as np
+from pathlib import Path
+
+
+def load_swat(data_dir="data/swat", attack_file=None, normal_file=None):
+    """
+    Load SWaT dataset.
+    
+    Parameters:
+    -----------
+    data_dir : str
+        Directory containing SWaT data files
+    attack_file : str
+        Path to attack data file (optional)
+    normal_file : str
+        Path to normal data file (optional)
+    
+    Returns:
+    --------
+    df : pd.DataFrame
+        Combined dataframe with attacks labeled
+    """
+    # SWaT dataset structure:
+    # - P5 (51 normal days) or 7 days normal
+    # - Attack data with labels
+    
+    data = {
+        'normal': None,
+        'attack': None
+    }
+    
+    # Try to find files in data_dir
+    data_path = Path(data_dir)
+    if data_path.exists():
+        # Look for CSV files
+        csv_files = list(data_path.glob("*.csv"))
+        for f in csv_files:
+            fname = f.name.lower()
+            if 'attack' in fname or 'test' in fname:
+                data['attack'] = str(f)
+            elif 'normal' in fname or 'train' in fname:
+                data['normal'] = str(f)
+    
+    # Override with explicit paths if provided
+    if attack_file:
+        data['attack'] = attack_file
+    if normal_file:
+        data['normal'] = normal_file
+    
+    dfs = []
+    
+    # Load normal data
+    if data['normal'] and os.path.exists(data['normal']):
+        print(f"Loading normal data from {data['normal']}")
+        df_normal = pd.read_csv(data['normal'])
+        df_normal['Label'] = 0  # Normal = 0
+        dfs.append(df_normal)
+    
+    # Load attack data
+    if data['attack'] and os.path.exists(data['attack']):
+        print(f"Loading attack data from {data['attack']}")
+        df_attack = pd.read_csv(data['attack'])
+        if 'Label' not in df_attack.columns:
+            # SWaT attack files may have 'Attack' column
+            if 'Attack' in df_attack.columns:
+                df_attack['Label'] = (df_attack['Attack'] != 'Normal').astype(int)
+            else:
+                df_attack['Label'] = 1  # Assume all attack data is anomalous
+        dfs.append(df_attack)
+    
+    if len(dfs) == 0:
+        print("WARNING: SWaT data not found. Please download from:")
+        print("https://itrust.sutd.edu.sg/itrust-labs_datasets/dataset_info/")
+        print("Returning empty dataframe")
+        return pd.DataFrame()
+    
+    # Combine
+    df = pd.concat(dfs, ignore_index=True)
+    print(f"Loaded SWaT data: {len(df)} rows, {len(df.columns)} columns")
+    
+    # Drop non-numeric columns for analysis
+    if 'Timestamp' in df.columns or 'Time' in df.columns:
+        time_col = 'Timestamp' if 'Timestamp' in df.columns else 'Time'
+        df[time_col] = pd.to_datetime(df[time_col], errors='coerce')
+    
+    return df
+
+
+def load_wadi(data_dir="data/wadi", attack_file=None, normal_file=None):
+    """
+    Load WADI dataset.
+    
+    Parameters:
+    -----------
+    data_dir : str
+        Directory containing WADI data files
+    attack_file : str
+        Path to attack data file (optional)
+    normal_file : str
+        Path to normal data file (optional)
+    
+    Returns:
+    --------
+    df : pd.DataFrame
+        Combined dataframe with attacks labeled
+    """
+    data = {
+        'normal': None,
+        'attack': None
+    }
+    
+    data_path = Path(data_dir)
+    if data_path.exists():
+        csv_files = list(data_path.glob("*.csv"))
+        for f in csv_files:
+            fname = f.name.lower()
+            if 'attack' in fname or 'test' in fname:
+                data['attack'] = str(f)
+            elif 'normal' in fname or 'train' in fname:
+                data['normal'] = str(f)
+    
+    if attack_file:
+        data['attack'] = attack_file
+    if normal_file:
+        data['normal'] = normal_file
+    
+    dfs = []
+    
+    if data['normal'] and os.path.exists(data['normal']):
+        print(f"Loading WADI normal data from {data['normal']}")
+        df_normal = pd.read_csv(data['normal'])
+        df_normal['Label'] = 0
+        dfs.append(df_normal)
+    
+    if data['attack'] and os.path.exists(data['attack']):
+        print(f"Loading WADI attack data from {data['attack']}")
+        df_attack = pd.read_csv(data['attack'])
+        if 'Label' not in df_attack.columns:
+            if 'Attack' in df_attack.columns:
+                df_attack['Label'] = (df_attack['Attack'] != 'Normal').astype(int)
+            else:
+                df_attack['Label'] = 1
+        dfs.append(df_attack)
+    
+    if len(dfs) == 0:
+        print("WARNING: WADI data not found. Please download from:")
+        print("https://itrust.sutd.edu.sg/itrust-labs_datasets/dataset_info/")
+        print("Returning empty dataframe")
+        return pd.DataFrame()
+    
+    df = pd.concat(dfs, ignore_index=True)
+    print(f"Loaded WADI data: {len(df)} rows, {len(df.columns)} columns")
+    
+    return df
+
+
+def compute_dfa_hurst_full(signal, min_scale=4, max_scale=None, step=5):
+    """
+    Compute Hurst exponent using Detrended Fluctuation Analysis (DFA).
+    Optimized full implementation.
+    
+    Parameters:
+    -----------
+    signal : np.ndarray
+        Input time series
+    min_scale : int
+        Minimum window size (default: 4)
+    max_scale : int
+        Maximum window size (default: len(signal)//10)
+    step : int
+        Step size between scales (default: 5)
+    
+    Returns:
+    --------
+    scales : np.ndarray
+        Window sizes used
+    fluctuations : np.ndarray
+        Fluctuation function values
+    hurst : float
+        Estimated Hurst exponent
+    """
+    signal = np.asarray(signal, dtype=float)
+    N = len(signal)
+    
+    if max_scale is None:
+        max_scale = N // 10
+    
+    # Cumulative sum of mean-centered signal
+    mean_val = np.mean(signal)
+    y = np.cumsum(signal - mean_val)
+    
+    scales = np.arange(min_scale, max_scale + 1, step)
+    fluctuations = np.zeros(len(scales))
+    
+    for i, n in enumerate(scales):
+        if n < min_scale:
+            fluctuations[i] = np.nan
+            continue
+        
+        # Split into non-overlapping windows
+        n_windows = N // n
+        if n_windows < 1:
+            fluctuations[i] = np.nan
+            continue
+        
+        # Compute local trend in each window
+        rms = []
+        for w in range(n_windows):
+            start = w * n
+            end = start + n
+            
+            y_segment = y[start:end]
+            x = np.arange(n)
+            
+            # Linear fit
+            coeffs = np.polyfit(x, y_segment, 1)
+            trend = np.polyval(coeffs, x)
+            
+            # Fluctuation
+            diff = y_segment - trend
+            rms.append(np.sqrt(np.mean(diff**2)))
+        
+        fluctuations[i] = np.mean(rms)
+    
+    # Remove NaN values
+    valid = ~np.isnan(fluctuations) & (fluctuations > 0)
+    scales_valid = scales[valid]
+    fluc_valid = fluctuations[valid]
+    
+    if len(scales_valid) < 2:
+        return scales, fluctuations, 0.5
+    
+    # Linear fit in log-log space
+    log_s = np.log(scales_valid)
+    log_f = np.log(fluc_valid)
+    
+    # Hurst exponent is the slope
+    coeffs = np.polyfit(log_s, log_f, 1)
+    hurst = coeffs[0]
+    
+    return scales, fluctuations, hurst
+
+
+def compute_hurst_sliding_window(signal, window_size=200, step=50, 
+                                  min_scale=4, max_scale=None, dfa_step=5):
+    """
+    Compute Hurst exponent using sliding windows.
+    
+    Parameters:
+    -----------
+    signal : np.ndarray
+        Input time series
+    window_size : int
+        Size of sliding window
+    step : int
+        Step size between windows
+    min_scale, max_scale, dfa_step : int
+        Parameters for DFA computation
+    
+    Returns:
+    --------
+    hurst_series : pd.Series
+        Time series of Hurst exponents
+    """
+    signal = np.asarray(signal, dtype=float)
+    N = len(signal)
+    
+    hurst_values = []
+    indices = []
+    
+    for start in range(0, N - window_size + 1, step):
+        end = start + window_size
+        segment = signal[start:end]
+        
+        _, _, h = compute_dfa_hurst_full(segment, min_scale=min_scale, 
+                                          max_scale=max_scale, step=dfa_step)
+        hurst_values.append(h)
+        indices.append(start + window_size // 2)  # Center of window
+    
+    hurst_series = pd.Series(hurst_values, index=indices)
+    return hurst_series
+
+
+def compute_fractal_threshold(signal_normal, k=3, n_min=10, n_max=100, 
+                               hurst=0.5, base_sigma=None):
+    """
+    Compute fractal-based adaptive threshold.
+    
+    Formula: T(t,n) = μ_t ± k · σ_0 · n^(H(t) - 0.5)
+    
+    Parameters:
+    -----------
+    signal_normal : np.ndarray
+        Normal signal segment for computing base statistics
+    k : float
+        Threshold multiplier (default: 3)
+    n_min, n_max : int
+        Range of aggregation scales
+    hurst : float
+        Hurst exponent (default: 0.5 for random walk)
+    base_sigma : float
+        Base standard deviation (if None, computed from signal_normal)
+    
+    Returns:
+    --------
+    upper_threshold : float
+        Upper threshold
+    lower_threshold : float
+        Lower threshold
+    """
+    mu_t = np.mean(signal_normal)
+    sigma_0 = base_sigma if base_sigma is not None else np.std(signal_normal)
+    
+    # Compute threshold for different scales
+    n_range = np.arange(n_min, n_max + 1)
+    
+    # Fractal scaling: n^(H - 0.5)
+    scaling = n_range ** (hurst - 0.5)
+    thresholds = k * sigma_0 * scaling
+    
+    # Use maximum threshold for conservative detection
+    upper_threshold = mu_t + np.max(thresholds)
+    lower_threshold = mu_t - np.max(thresholds)
+    
+    return upper_threshold, lower_threshold
+
+
+def prepare_data_for_analysis(df, sensor_columns=None, normalize=True):
+    """
+    Prepare dataframe for anomaly detection analysis.
+    
+    Parameters:
+    -----------
+    df : pd.DataFrame
+        Raw data dataframe
+    sensor_columns : list
+        List of sensor column names
+    normalize : bool
+        Whether to normalize the data
+    
+    Returns:
+    --------
+    df_clean : pd.DataFrame
+        Cleaned and prepared dataframe
+    """
+    df_clean = df.copy()
+    
+    # Auto-detect sensor columns if not provided
+    if sensor_columns is None:
+        # Exclude non-numeric columns
+        exclude_cols = ['Timestamp', 'Time', 'Label', 'Attack', 'Date', 'datetime']
+        sensor_columns = [c for c in df_clean.columns 
+                         if c not in exclude_cols 
+                         and pd.api.types.is_numeric_dtype(df_clean[c])]
+    
+    print(f"Using {len(sensor_columns)} sensor columns")
+    
+    # Handle missing values
+    df_clean[sensor_columns] = df_clean[sensor_columns].fillna(method='ffill')
+    df_clean[sensor_columns] = df_clean[sensor_columns].fillna(method='bfill')
+    
+    # Normalize if requested
+    if normalize:
+        for col in sensor_columns:
+            col_min = df_clean[col].min()
+            col_max = df_clean[col].max()
+            if col_max - col_min > 0:
+                df_clean[col] = (df_clean[col] - col_min) / (col_max - col_min)
+    
+    return df_clean, sensor_columns
+
+
+if __name__ == "__main__":
+    print("Testing utility functions...")
+    
+    # Test DFA
+    np.random.seed(42)
+    test_signal = np.random.randn(1000)
+    scales, fluc, hurst = compute_dfa_hurst_full(test_signal)
+    print(f"Test signal Hurst exponent: {hurst:.4f} (expected ~0.5 for white noise)")
+    
+    # Test with fractional Brownian motion (H > 0.5)
+    from scipy.stats import norm
+    def fbm_sample(N, hurst=0.7):
+        """Generate fractional Brownian motion sample"""
+        # Using Hosking's method (simplified)
+        x = np.zeros(N)
+        x[0] = np.random.randn()
+        for i in range(1, N):
+            rho = (i + 1)**(2*hurst) - 2*i**(2*hurst) + (i - 1)**(2*hurst)
+            x[i] = rho * x[0] + np.sqrt(1 - rho**2) * np.random.randn()
+        return np.cumsum(x)
+    
+    fbm_signal = fbm_sample(1000, hurst=0.7)
+    _, _, h_fbm = compute_dfa_hurst_full(fbm_signal)
+    print(f"FBM signal Hurst exponent: {h_fbm:.4f} (expected ~0.7)")
+    
+    print("\nUtility functions loaded successfully!")
