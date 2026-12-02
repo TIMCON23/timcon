@@ -423,17 +423,17 @@ def _normalize_telemetry_payload(payload: dict[str, Any]) -> tuple[str, dict[str
 
 
 SENSOR_HISTORY_FIELDS = {
-    "b_temp": "°C",
+    "b_temp": "C",
     "b_hum": "%",
-    "b_pres": "мм",
-    "b_air": "°C",
-    "b_floor": "°C",
+    "b_pres": "mmHg",
+    "b_air": "C",
+    "b_floor": "C",
     "b_gaz": "ppm",
-    "c_temp": "°C",
+    "c_temp": "C",
     "c_hum": "%",
-    "c_pres": "гПа",
-    "c_f1": "°C",
-    "c_f2": "°C",
+    "c_pres": "hPa",
+    "c_f1": "C",
+    "c_f2": "C",
     "c_co2": "ppm",
     "c_smoke": "ppm",
     "c_light": "lux",
@@ -592,7 +592,7 @@ def get_telemetry_history(
             {
                 "timestamp": record.timestamp.isoformat() + "Z",
                 "value": record.value,
-                "unit": record.unit,
+                "unit": SENSOR_HISTORY_FIELDS.get(record.sensor_key, record.unit),
                 "slot": record.slot,
                 "bridge_id": record.bridge_id,
             }

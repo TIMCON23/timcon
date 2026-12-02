@@ -71,7 +71,7 @@ class TelemetryWithoutMQTTTests(unittest.TestCase):
         )
         self.assertEqual(len(history), 1)
         self.assertEqual(history[0]["value"], 21.5)
-        self.assertEqual(history[0]["unit"], "°C")
+        self.assertEqual(history[0]["unit"], "C")
         self.assertEqual(history[0]["slot"], "gw1")
 
     def test_gateway_post_is_stored_without_mqtt_broker(self):
