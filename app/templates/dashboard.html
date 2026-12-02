@@ -34,9 +34,8 @@
         .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 24px; flex-wrap: wrap; }
         .brand { display: flex; align-items: center; gap: 13px; }
         .brand-mark {
-            display: grid; place-items: center; width: 46px; height: 46px; border-radius: 15px;
-            background: linear-gradient(140deg, #55d6be, #70a7ff); color: #07121d;
-            font-size: 22px; font-weight: 900; flex-shrink: 0;
+            display: block; width: 64px; height: 64px; padding: 2px; border-radius: 14px;
+            background: #fff; object-fit: contain; flex-shrink: 0;
         }
         h1 { margin: 0; font-size: clamp(22px, 4vw, 30px); letter-spacing: -.5px; }
         .subtitle { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
@@ -85,6 +84,15 @@
         .overview-card { padding: 16px 18px; min-height: 96px; }
         .eyebrow { color: var(--muted); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
         .overview-value { display: block; margin-top: 7px; font-size: 19px; font-weight: 700; overflow-wrap: anywhere; }
+        .signal-quality {
+            display: inline-flex; margin-top: 5px; padding: 2px 8px; border: 1px solid currentColor;
+            border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 1.4;
+        }
+        .signal-quality.super { color: var(--green); background: rgba(103, 223, 154, .12); }
+        .signal-quality.normal { color: #a7df72; background: rgba(167, 223, 114, .12); }
+        .signal-quality.satisfactory { color: var(--yellow); background: rgba(243, 201, 105, .12); }
+        .signal-quality.poor { color: var(--red); background: rgba(255, 125, 131, .12); }
+        .signal-quality.unknown { color: var(--muted); background: rgba(145, 161, 187, .1); }
         .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .7fr); gap: 18px; }
         .stack { display: grid; gap: 18px; align-content: start; }
         .panel { padding: 20px; }
@@ -148,10 +156,10 @@
 <main class="shell">
     <header class="topbar">
         <div class="brand">
-            <div class="brand-mark" aria-hidden="true">T</div>
+            <img class="brand-mark" src="/static/timcon-logo.jpg" alt="Логотип TIMCON">
             <div>
                 <h1>TIMCON <span style="color:var(--accent)">/</span> Модулі контролю</h1>
-                <p class="subtitle">Онлайн-моніторинг та віддалене управління модулями контролю</p>
+                <p class="subtitle">Онлайн-моніторинг та телеметричне управління</p>
             </div>
         </div>
         <div class="topbar-actions">
@@ -162,15 +170,15 @@
 
     <section id="gateway-bar" class="gateway-bar" hidden aria-label="Шлюз ESP8266">
         <div class="gateway-meta">
-            Шлюз передачі: <strong id="bridge-name">TIMCON-ESP8266-GW</strong> · MAC шлюзу: <strong id="bridge-mac">—</strong>
+            Шлюз передачі: <strong id="bridge-name">GW 1</strong> · MAC шлюзу: <strong id="bridge-mac">—</strong>
         </div>
         <div id="gateway-tabs" class="gateway-tabs"></div>
     </section>
 
     <section class="overview" aria-label="Стан підключення">
         <article class="overview-card"><span class="eyebrow">Шлюз / Модуль</span><strong id="device-id" class="overview-value">—</strong></article>
-        <article class="overview-card"><span class="eyebrow">Останній пакет</span><strong id="received-at" class="overview-value">—</strong></article>
-        <article class="overview-card"><span class="eyebrow">Wi-Fi сигнал</span><strong id="wifi-rssi" class="overview-value">—</strong></article>
+        <article class="overview-card"><span class="eyebrow">Останній отриманийпакет</span><strong id="received-at" class="overview-value">—</strong></article>
+        <article class="overview-card"><span class="eyebrow">Wi-Fi сигнал</span><strong id="wifi-rssi" class="overview-value">—</strong><span id="wifi-quality" class="signal-quality unknown" role="status" aria-label="Якість Wi-Fi сигналу">немає даних</span></article>
         <article class="overview-card"><span class="eyebrow">З’єднання сторінки</span><strong id="websocket-status" class="overview-value">Підключення…</strong></article>
     </section>
 
@@ -263,6 +271,31 @@
         if (typeof value === "number") return `${Number.isInteger(value) ? value : value.toFixed(1)}${unit || ""}`;
         if (typeof value === "boolean") return value ? "Так" : "Ні";
         return `${value}${unit || ""}`;
+    }
+
+    function updateWifiQuality(rssi) {
+        const badge = document.getElementById("wifi-quality");
+        let label = "немає даних";
+        let quality = "unknown";
+
+        if (Number.isFinite(rssi)) {
+            if (rssi >= -50) {
+                label = "супер";
+                quality = "super";
+            } else if (rssi >= -60) {
+                label = "нормальний";
+                quality = "normal";
+            } else if (rssi >= -70) {
+                label = "задовільний";
+                quality = "satisfactory";
+            } else {
+                label = "поганий";
+                quality = "poor";
+            }
+        }
+
+        badge.textContent = label;
+        badge.className = `signal-quality ${quality}`;
     }
 
     function setState(key, value) {
@@ -376,8 +409,10 @@
         document.getElementById("received-at").textContent = receivedAt
             ? new Date(receivedAt).toLocaleString("uk-UA")
             : "—";
+        const wifiRssi = view.hasData && Number.isFinite(node.rssi) ? node.rssi : null;
         document.getElementById("wifi-rssi").textContent =
-            view.hasData && Number.isFinite(node.rssi) ? `${node.rssi} dBm` : "—";
+            wifiRssi === null ? "—" : `${wifiRssi} dBm`;
+        updateWifiQuality(wifiRssi);
         document.getElementById("uptime").textContent =
             Number.isFinite(view.gatewayUptimeMs)
                 ? `${Math.floor(view.gatewayUptimeMs / 3600000)} год`
