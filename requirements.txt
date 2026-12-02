@@ -11,4 +11,4 @@ python-dotenv
 websockets
 pydantic-settings
 pydantic-settings==2.1.0
-psycopg2-binary
+psycopg[binary]
