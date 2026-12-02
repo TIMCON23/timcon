@@ -1,0 +1,88 @@
+import os
+import asyncio
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+_test_dir = tempfile.TemporaryDirectory(prefix="timcon-tests-")
+_telemetry_key = "test-telemetry-key"
+_control_key = "test-control-key"
+os.environ["DATABASE_URL"] = f"sqlite:///{(Path(_test_dir.name) / 'test.db').as_posix()}"
+os.environ.pop("TELEMETRY_API_KEY", None)
+os.environ["TIMCON_API_KEY"] = _telemetry_key
+os.environ["CONTROL_API_KEY"] = _control_key
+os.environ["MQTT_BROKER"] = "127.0.0.1"
+os.environ["MQTT_PORT"] = "1"
+
+from app.main import (
+    GatewayCommandRequest,
+    get_latest_telemetry,
+    health_check,
+    mqtt_handler,
+    queue_gateway_command,
+    receive_telemetry,
+    settings,
+)
+
+
+def tearDownModule():
+    from app.db.database import engine
+
+    engine.dispose()
+    _test_dir.cleanup()
+
+
+class TelemetryWithoutMQTTTests(unittest.TestCase):
+    def test_gateway_post_is_stored_without_mqtt_broker(self):
+        payload = {
+            "bridge": "TIMCON-ESP8266-GW",
+            "bridge_mac": "AA:BB:CC:DD:EE:FF",
+            "sent_at": "2026-12-02T12:00:00Z",
+            "gateways": [{"slot": "gw1", "has_data": True, "parsed": {"c_temp": 21.5}}],
+        }
+
+        async def submit_without_broker():
+            mqtt_handler.start(loop=asyncio.get_running_loop())
+            try:
+                await receive_telemetry(
+                    payload,
+                    authorization=f"Bearer {_telemetry_key}",
+                )
+                queued = await queue_gateway_command(
+                    GatewayCommandRequest(
+                        bridge_id="AA:BB:CC:DD:EE:FF",
+                        target="gw1",
+                        mac="AA:BB:CC:DD:EE:01",
+                        mod="C",
+                        ch=1,
+                        state=1,
+                    ),
+                    authorization=f"Bearer {_control_key}",
+                )
+                response = await receive_telemetry(
+                    payload,
+                    authorization=f"Bearer {_telemetry_key}",
+                )
+                health = health_check()
+            finally:
+                mqtt_handler.stop()
+            return queued, response, get_latest_telemetry(), health
+
+        self.assertEqual(settings.TELEMETRY_API_KEY, _telemetry_key)
+        queued, response, latest, health = asyncio.run(submit_without_broker())
+        self.assertEqual(queued["status"], "queued")
+        self.assertEqual(response["status"], "ok")
+        self.assertEqual(response["device_id"], "AA:BB:CC:DD:EE:FF")
+        self.assertEqual(
+            response["commands"],
+            [{"target": "gw1", "mod": "C", "ch": 1, "state": 1, "mac": "AA:BB:CC:DD:EE:01"}],
+        )
+        self.assertEqual(latest["data"]["gateways"], payload["gateways"])
+        self.assertEqual(health["status"], "ok")
+
+
+if __name__ == "__main__":
+    unittest.main()

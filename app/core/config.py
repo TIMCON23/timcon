@@ -1,4 +1,5 @@
 from pydantic_settings import BaseSettings
+from pydantic import AliasChoices, Field
 from functools import lru_cache
 
 class Settings(BaseSettings):
@@ -16,7 +17,10 @@ class Settings(BaseSettings):
     MQTT_TOPIC_PREFIX: str = "timcon"
 
     # Authenticates telemetry uploads from ESP8266 gateways / devices.
-    TELEMETRY_API_KEY: str = ""
+    TELEMETRY_API_KEY: str = Field(
+        default="",
+        validation_alias=AliasChoices("TELEMETRY_API_KEY", "TIMCON_API_KEY"),
+    )
     # Remote relay control is disabled until a separate key is configured.
     CONTROL_API_KEY: str = ""
     

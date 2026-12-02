@@ -114,10 +114,15 @@ class MQTTClient:
     def start(self, loop=None):
         self.loop = loop
         try:
-            self.client.connect(settings.MQTT_BROKER, settings.MQTT_PORT, settings.MQTT_KEEPALIVE)
+            self.client.reconnect_delay_set(min_delay=1, max_delay=30)
+            self.client.connect_async(
+                settings.MQTT_BROKER,
+                settings.MQTT_PORT,
+                settings.MQTT_KEEPALIVE,
+            )
             self.client.loop_start()
         except Exception as e:
-             logger.error(f"Could not connect to MQTT Broker: {e}")
+            logger.warning("MQTT unavailable; REST telemetry remains active: %s", e)
 
     def stop(self):
         self.client.loop_stop()

@@ -111,6 +111,20 @@
         .relay { padding: 11px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel-alt); }
         .relay-name { display: block; color: var(--muted); font-size: 12px; }
         .relay-state { display: block; margin-top: 3px; font-weight: 700; }
+        .relay-controls { display: flex; gap: 7px; margin-top: 10px; }
+        .relay-controls button {
+            flex: 1; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px;
+            background: #14213a; color: var(--text); cursor: pointer; font: inherit; font-size: 12px;
+        }
+        .relay-controls button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+        .relay-controls button:disabled { cursor: not-allowed; opacity: .45; }
+        .control-key {
+            width: 100%; margin: 4px 0 8px; padding: 9px 11px; border: 1px solid var(--border);
+            border-radius: 9px; background: var(--panel-alt); color: var(--text); font: inherit;
+        }
+        .command-feedback { min-height: 1.5em; margin: 8px 0 14px; color: var(--muted); font-size: 12px; }
+        .command-feedback.error { color: var(--red); }
+        .command-feedback.success { color: var(--green); }
         .empty {
             grid-column: 1 / -1; padding: 30px; border: 1px dashed #354661;
             border-radius: 14px; color: var(--muted); text-align: center;
@@ -211,15 +225,18 @@
             </article>
             <article class="panel">
                 <div class="panel-head"><div><h2>Реле модулів контролю</h2><p class="panel-note">Стан з останнього пакета · черга команд шлюзу</p></div></div>
+                <label class="panel-note" for="control-api-key">Ключ керування CONTROL_API_KEY (Render)</label>
+                <input id="control-api-key" class="control-key" type="password" autocomplete="off" spellcheck="false">
+                <p id="command-feedback" class="command-feedback" role="status" aria-live="polite">Введіть ключ і виберіть онлайн-шлюз для керування.</p>
                 <div class="relay-grid">
-                    <div class="relay"><span class="relay-name">Модуль B · Реле 1</span><strong class="relay-state" data-state="rb1">—</strong></div>
-                    <div class="relay"><span class="relay-name">Модуль B · Реле 2</span><strong class="relay-state" data-state="rb2">—</strong></div>
-                    <div class="relay"><span class="relay-name">Модуль B · Реле 3</span><strong class="relay-state" data-state="rb3">—</strong></div>
-                    <div class="relay"><span class="relay-name">Модуль B · Реле 4</span><strong class="relay-state" data-state="rb4">—</strong></div>
-                    <div class="relay"><span class="relay-name">Модуль C · Реле 1</span><strong class="relay-state" data-state="rc1">—</strong></div>
-                    <div class="relay"><span class="relay-name">Модуль C · Реле 2</span><strong class="relay-state" data-state="rc2">—</strong></div>
-                    <div class="relay"><span class="relay-name">Модуль C · Реле 3</span><strong class="relay-state" data-state="rc3">—</strong></div>
-                    <div class="relay"><span class="relay-name">Модуль C · Реле 4</span><strong class="relay-state" data-state="rc4">—</strong></div>
+                    <div class="relay"><span class="relay-name">Модуль B · Реле 1</span><strong class="relay-state" data-state="rb1">—</strong><div class="relay-controls"><button type="button" data-command-module="B" data-command-channel="1" data-command-state="1" disabled>Увімкнути</button><button type="button" data-command-module="B" data-command-channel="1" data-command-state="0" disabled>Вимкнути</button></div></div>
+                    <div class="relay"><span class="relay-name">Модуль B · Реле 2</span><strong class="relay-state" data-state="rb2">—</strong><div class="relay-controls"><button type="button" data-command-module="B" data-command-channel="2" data-command-state="1" disabled>Увімкнути</button><button type="button" data-command-module="B" data-command-channel="2" data-command-state="0" disabled>Вимкнути</button></div></div>
+                    <div class="relay"><span class="relay-name">Модуль B · Реле 3</span><strong class="relay-state" data-state="rb3">—</strong><div class="relay-controls"><button type="button" data-command-module="B" data-command-channel="3" data-command-state="1" disabled>Увімкнути</button><button type="button" data-command-module="B" data-command-channel="3" data-command-state="0" disabled>Вимкнути</button></div></div>
+                    <div class="relay"><span class="relay-name">Модуль B · Реле 4</span><strong class="relay-state" data-state="rb4">—</strong><div class="relay-controls"><button type="button" data-command-module="B" data-command-channel="4" data-command-state="1" disabled>Увімкнути</button><button type="button" data-command-module="B" data-command-channel="4" data-command-state="0" disabled>Вимкнути</button></div></div>
+                    <div class="relay"><span class="relay-name">Модуль C · Реле 1</span><strong class="relay-state" data-state="rc1">—</strong><div class="relay-controls"><button type="button" data-command-module="C" data-command-channel="1" data-command-state="1" disabled>Увімкнути</button><button type="button" data-command-module="C" data-command-channel="1" data-command-state="0" disabled>Вимкнути</button></div></div>
+                    <div class="relay"><span class="relay-name">Модуль C · Реле 2</span><strong class="relay-state" data-state="rc2">—</strong><div class="relay-controls"><button type="button" data-command-module="C" data-command-channel="2" data-command-state="1" disabled>Увімкнути</button><button type="button" data-command-module="C" data-command-channel="2" data-command-state="0" disabled>Вимкнути</button></div></div>
+                    <div class="relay"><span class="relay-name">Модуль C · Реле 3</span><strong class="relay-state" data-state="rc3">—</strong><div class="relay-controls"><button type="button" data-command-module="C" data-command-channel="3" data-command-state="1" disabled>Увімкнути</button><button type="button" data-command-module="C" data-command-channel="3" data-command-state="0" disabled>Вимкнути</button></div></div>
+                    <div class="relay"><span class="relay-name">Модуль C · Реле 4</span><strong class="relay-state" data-state="rc4">—</strong><div class="relay-controls"><button type="button" data-command-module="C" data-command-channel="4" data-command-state="1" disabled>Увімкнути</button><button type="button" data-command-module="C" data-command-channel="4" data-command-state="0" disabled>Вимкнути</button></div></div>
                 </div>
             </article>
         </div>
@@ -233,10 +250,13 @@
     const noData = document.getElementById("no-data");
     const gatewayBar = document.getElementById("gateway-bar");
     const gatewayTabs = document.getElementById("gateway-tabs");
+    const controlKeyInput = document.getElementById("control-api-key");
+    const commandFeedback = document.getElementById("command-feedback");
     let latestPayload = null;
     let latestReceivedAt = null;
     let selectedSlot = null;
     let activeSlotHasData = true;
+    let commandInFlight = false;
 
     function displayValue(value, unit) {
         if (value === undefined || value === null || value === "") return "—";
@@ -331,11 +351,15 @@
 
     function render(data, receivedAt) {
         if (!data) {
+            latestPayload = null;
+            latestReceivedAt = null;
+            selectedSlot = null;
             dashboard.hidden = true;
             noData.hidden = false;
             gatewayBar.hidden = true;
             statusBox.className = "status";
             statusText.textContent = "Очікування даних";
+            updateRelayCommandButtons();
             return;
         }
         latestPayload = data;
@@ -367,6 +391,7 @@
          "rb1", "rb2", "rb3", "rb4", "rc1", "rc2", "rc3", "rc4"]
             .forEach((key) => setState(key, view.hasData ? node[key] : undefined));
         updateDeviceStatus();
+        updateRelayCommandButtons();
     }
 
     function updateDeviceStatus() {
@@ -379,6 +404,72 @@
             statusText.textContent = "Шлюз ESP8266 онлайн · слот порожній";
         } else {
             statusText.textContent = "Шлюз ESP8266 передає дані";
+        }
+    }
+
+    function updateRelayCommandButtons() {
+        const gateway = latestPayload && Array.isArray(latestPayload.gateways)
+            ? latestPayload.gateways.find((item) => item.slot === selectedSlot)
+            : null;
+        const canSend = Boolean(
+            !commandInFlight &&
+            controlKeyInput.value.trim() &&
+            latestPayload &&
+            latestPayload.bridge_mac &&
+            gateway &&
+            gateway.has_data
+        );
+        document.querySelectorAll("[data-command-state]").forEach((button) => {
+            button.disabled = !canSend;
+        });
+    }
+
+    function setCommandFeedback(message, state) {
+        commandFeedback.textContent = message;
+        commandFeedback.className = `command-feedback ${state || ""}`;
+    }
+
+    async function sendRelayCommand(button) {
+        if (button.disabled) return;
+
+        const gateway = latestPayload.gateways.find((item) => item.slot === selectedSlot);
+        const command = {
+            bridge_id: latestPayload.bridge_mac,
+            target: selectedSlot,
+            mac: gateway.observed_mac || gateway.expected_mac || null,
+            mod: button.dataset.commandModule,
+            ch: Number(button.dataset.commandChannel),
+            state: Number(button.dataset.commandState),
+        };
+        const controlKey = controlKeyInput.value.trim();
+
+        commandInFlight = true;
+        updateRelayCommandButtons();
+        setCommandFeedback("Надсилання команди до черги TIMCON…", "");
+        try {
+            const response = await fetch("/api/v1/gateway/commands", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${controlKey}`,
+                },
+                body: JSON.stringify(command),
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                throw new Error(result.detail || `HTTP ${response.status}`);
+            }
+
+            const action = command.state ? "увімкнути" : "вимкнути";
+            setCommandFeedback(
+                `Команду ${action} ${command.mod}${command.ch} поставлено для ${command.target}. Шлюз забере її під час наступного опитування; виконання ще не підтверджене.`,
+                "success",
+            );
+        } catch (error) {
+            setCommandFeedback(`Не вдалося поставити команду: ${error.message}`, "error");
+        } finally {
+            commandInFlight = false;
+            updateRelayCommandButtons();
         }
     }
 
@@ -418,6 +509,11 @@
             else clearInterval(keepAlive);
         }, 25000);
     }
+
+    controlKeyInput.addEventListener("input", updateRelayCommandButtons);
+    document.querySelectorAll("[data-command-state]").forEach((button) => {
+        button.addEventListener("click", () => sendRelayCommand(button));
+    });
 
     fetchLatest();
     connectLive();
