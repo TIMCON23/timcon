@@ -3,12 +3,13 @@ from fastapi.staticfiles import StaticFiles # Імпорт для роботи �
 from sqlalchemy import or_
 from app.core.config import get_settings # Функція отримання налаштувань проекту
 from app.db import models # Імпорт моделей бази даних
-from app.db.database import engine, SessionLocal # Об'єкти роботи з базою даних
+from app.db.database import engine, SessionLocal, ensure_gateway_command_payload_column # Об'єкти роботи з базою даних
 from app.mqtt_client import mqtt_handler # Наш обробник MQTT повідомлень
 import contextlib # Модуль для створення асинхронних менеджерів контексту
 from pydantic import BaseModel, Field # Клас для створення схем валідації вхідних даних
 import json # Модуль для роботи з форматом даних JSON
 import hmac
+import math
 import re
 from datetime import datetime, timezone
 from typing import Any, Optional
@@ -30,13 +31,17 @@ class GatewayCommandRequest(BaseModel):
     target: str = Field(default="gw1", min_length=1, max_length=32)
     mac: Optional[str] = Field(default=None, max_length=32)
     mod: str = Field(default="C", min_length=1, max_length=8)
-    ch: int = Field(ge=0, le=4)
-    state: int = Field(ge=0, le=1)
+    ch: Optional[int] = Field(default=None, ge=0, le=4)
+    state: Optional[int] = Field(default=None, ge=0, le=1)
+    kind: str = Field(default="relay", min_length=1, max_length=16)
+    setting: Optional[str] = Field(default=None, max_length=32)
+    value: Optional[float] = None
 
 settings = get_settings() # Ініціалізуємо змінні налаштувань
 
 # Створення таблиць у базі даних при старті сервера, якщо вони не існують
 models.Base.metadata.create_all(bind=engine) #
+ensure_gateway_command_payload_column()
 
 import logging # Бібліотека для ведення логів роботи сервера
 import sys # Системний модуль для виводу у стандартний потік
@@ -162,16 +167,75 @@ def _build_gateway_command_from_control(data: RelayControlRequest) -> Optional[G
 
 
 def _enqueue_gateway_command(cmd: GatewayCommandRequest) -> dict[str, Any]:
-    """Persist a gateway relay command in SQLite for delivery on next ESP8266 POST."""
+    """Persist a gateway command in SQLite for delivery on the next ESP8266 POST."""
+    kind = cmd.kind.strip().lower()
+    mod = cmd.mod.strip().upper()
+    payload_json = None
+
+    if kind == "relay":
+        if (
+            mod not in ("B", "C")
+            or cmd.ch is None
+            or cmd.state is None
+            or (cmd.ch == 0 and (mod != "C" or cmd.state != 0))
+        ):
+            raise HTTPException(status_code=422, detail="Invalid relay command")
+    elif kind == "setting":
+        supported_settings = {
+            "min_t_air",
+            "max_t_air",
+            "min_hum",
+            "max_hum",
+            "min_f1",
+            "max_f1",
+            "min_f2",
+            "max_f2",
+            "max_co2",
+            "max_smoke",
+        }
+        setting_name = (cmd.setting or "").strip()
+        if (
+            mod != "C"
+            or setting_name not in supported_settings
+            or cmd.value is None
+            or not math.isfinite(cmd.value)
+        ):
+            raise HTTPException(status_code=422, detail="Invalid Module C setting")
+        if setting_name in ("max_co2", "max_smoke") and (
+            cmd.value < 0 or cmd.value >= 2147483648 or not cmd.value.is_integer()
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail="CO2 and smoke thresholds must be non-negative 32-bit integers",
+            )
+        if setting_name in ("min_hum", "max_hum") and not 0 <= cmd.value <= 100:
+            raise HTTPException(
+                status_code=422,
+                detail="Humidity thresholds must be between 0 and 100",
+            )
+        payload_json = json.dumps(
+            {
+                "kind": "setting",
+                "mod": "C",
+                "setting": setting_name,
+                "value": cmd.value,
+            },
+            allow_nan=False,
+            separators=(",", ":"),
+        )
+    else:
+        raise HTTPException(status_code=422, detail="Unsupported gateway command kind")
+
     db = SessionLocal()
     try:
         record = models.GatewayCommand(
             bridge_id=cmd.bridge_id.strip() if cmd.bridge_id else None,
             target=cmd.target.strip(),
             mac=cmd.mac.strip().upper() if cmd.mac else None,
-            mod=cmd.mod.strip().upper(),
-            ch=cmd.ch,
-            state=cmd.state,
+            mod=mod,
+            ch=cmd.ch if cmd.ch is not None else 0,
+            state=cmd.state if cmd.state is not None else 0,
+            payload_json=payload_json,
         )
         db.add(record)
         db.commit()
@@ -180,9 +244,12 @@ def _enqueue_gateway_command(cmd: GatewayCommandRequest) -> dict[str, Any]:
             "id": record.id,
             "target": record.target,
             "mod": record.mod,
-            "ch": record.ch,
-            "state": record.state,
         }
+        if payload_json:
+            out.update(json.loads(payload_json))
+        else:
+            out["ch"] = record.ch
+            out["state"] = record.state
         if record.mac:
             out["mac"] = record.mac
         if record.bridge_id:
@@ -196,7 +263,7 @@ def _pop_pending_gateway_commands(
     db,
     bridge_identifiers: list[str],
     dispatched_at: datetime,
-    limit: int = 24,
+    limit: int = 8,
 ) -> list[dict[str, Any]]:
     """Fetch undispatched commands matching this ESP8266 bridge and mark them dispatched."""
     clean_ids = [item for item in bridge_identifiers if item]
@@ -213,12 +280,12 @@ def _pop_pending_gateway_commands(
     )
     commands: list[dict[str, Any]] = []
     for row in rows:
-        item: dict[str, Any] = {
-            "target": row.target,
+        item: dict[str, Any] = json.loads(row.payload_json) if row.payload_json else {
             "mod": row.mod,
             "ch": row.ch,
             "state": row.state,
         }
+        item["target"] = row.target
         if row.mac:
             item["mac"] = row.mac
         commands.append(item)
@@ -266,7 +333,7 @@ async def queue_gateway_command(
     x_api_key: Optional[str] = Header(default=None),
     authorization: Optional[str] = Header(default=None),
 ):
-    """Queue a relay command directly for ESP8266 `handleCloudCommands()`."""
+    """Queue a relay or supported setting command for the ESP8266 gateway."""
     _verify_api_key(
         settings.CONTROL_API_KEY,
         x_api_key,
@@ -300,16 +367,24 @@ def list_pending_gateway_commands(
         return {
             "count": len(rows),
             "commands": [
-                {
-                    "id": row.id,
-                    "bridge_id": row.bridge_id,
-                    "target": row.target,
-                    "mac": row.mac,
-                    "mod": row.mod,
-                    "ch": row.ch,
-                    "state": row.state,
-                    "created_at": row.created_at.isoformat() + "Z",
-                }
+                dict(
+                    {
+                        "id": row.id,
+                        "bridge_id": row.bridge_id,
+                        "target": row.target,
+                        "mac": row.mac,
+                        "created_at": row.created_at.isoformat() + "Z",
+                    },
+                    **(
+                        json.loads(row.payload_json)
+                        if row.payload_json
+                        else {
+                            "mod": row.mod,
+                            "ch": row.ch,
+                            "state": row.state,
+                        }
+                    ),
+                )
                 for row in rows
             ],
         }

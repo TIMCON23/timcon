@@ -5,6 +5,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from fastapi import HTTPException
+from sqlalchemy import create_engine, inspect, text
+
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 _test_dir = tempfile.TemporaryDirectory(prefix="timcon-tests-")
@@ -26,6 +29,7 @@ from app.main import (
     receive_telemetry,
     settings,
 )
+from app.db.database import ensure_gateway_command_payload_column
 
 
 def tearDownModule():
@@ -82,6 +86,81 @@ class TelemetryWithoutMQTTTests(unittest.TestCase):
         )
         self.assertEqual(latest["data"]["gateways"], payload["gateways"])
         self.assertEqual(health["status"], "ok")
+
+    def test_module_c_setting_is_dispatched_through_telemetry(self):
+        payload = {
+            "bridge": "TIMCON-ESP8266-GW",
+            "bridge_mac": "AA:BB:CC:DD:EE:10",
+            "gateways": [{"slot": "gw1", "has_data": True}],
+        }
+
+        async def submit_setting():
+            queued = await queue_gateway_command(
+                GatewayCommandRequest(
+                    bridge_id="AA:BB:CC:DD:EE:10",
+                    target="gw1",
+                    mac="AA:BB:CC:DD:EE:11",
+                    kind="setting",
+                    mod="C",
+                    setting="max_t_air",
+                    value=24.5,
+                ),
+                authorization=f"Bearer {_control_key}",
+            )
+            response = await receive_telemetry(
+                payload,
+                authorization=f"Bearer {_telemetry_key}",
+            )
+            return queued, response
+
+        queued, response = asyncio.run(submit_setting())
+        self.assertEqual(queued["status"], "queued")
+        self.assertEqual(
+            response["commands"],
+            [
+                {
+                    "kind": "setting",
+                    "mod": "C",
+                    "setting": "max_t_air",
+                    "value": 24.5,
+                    "target": "gw1",
+                    "mac": "AA:BB:CC:DD:EE:11",
+                }
+            ],
+        )
+
+    def test_unsupported_setting_is_rejected(self):
+        async def submit_setting():
+            await queue_gateway_command(
+                GatewayCommandRequest(
+                    target="gw1",
+                    kind="setting",
+                    mod="C",
+                    setting="wifi_password",
+                    value=1,
+                ),
+                authorization=f"Bearer {_control_key}",
+            )
+
+        with self.assertRaises(HTTPException) as error:
+            asyncio.run(submit_setting())
+        self.assertEqual(error.exception.status_code, 422)
+
+    def test_existing_gateway_command_table_is_migrated(self):
+        legacy_engine = create_engine("sqlite:///:memory:")
+        try:
+            with legacy_engine.begin() as connection:
+                connection.execute(
+                    text("CREATE TABLE gateway_commands (id INTEGER PRIMARY KEY)")
+                )
+            ensure_gateway_command_payload_column(legacy_engine)
+            columns = {
+                column["name"]
+                for column in inspect(legacy_engine).get_columns("gateway_commands")
+            }
+            self.assertIn("payload_json", columns)
+        finally:
+            legacy_engine.dispose()
 
 
 if __name__ == "__main__":

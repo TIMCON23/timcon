@@ -57,5 +57,6 @@ class GatewayCommand(Base):
     mod = Column(String(8), nullable=False, default="C")
     ch = Column(Integer, nullable=False)
     state = Column(Integer, nullable=False)
+    payload_json = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False, index=True)
     dispatched_at = Column(DateTime, nullable=True, index=True)
