@@ -2,12 +2,33 @@ from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.engine import Engine
 from app.core.config import get_settings
+from pathlib import Path
+from urllib.parse import urlparse
+import re
+import os
 
 settings = get_settings()
 
-engine = create_engine(
-    settings.DATABASE_URL, connect_args={"check_same_thread": False}
-)
+database_url = settings.DATABASE_URL
+if database_url.startswith("postgres://"):
+    database_url = database_url.replace("postgres://", "postgresql://", 1)
+
+engine_options = {}
+if database_url.startswith("sqlite"):
+    parsed = urlparse(database_url)
+    if parsed.path and parsed.path not in ("", "/"):
+        raw_path = parsed.path
+        if re.match(r"^/[A-Za-z]:/", raw_path):
+            raw_path = raw_path[1:]
+        db_path = Path(raw_path)
+        if os.name == "nt" and re.match(r"^[A-Za-z]:/", raw_path):
+            db_path = Path(raw_path.replace("/", "\\"))
+            database_url = f"sqlite:///{raw_path.replace(chr(92), '/')}"
+        if db_path.anchor:
+            db_path.parent.mkdir(parents=True, exist_ok=True)
+    engine_options["connect_args"] = {"check_same_thread": False}
+
+engine = create_engine(database_url, **engine_options)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 

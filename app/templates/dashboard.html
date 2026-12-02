@@ -108,6 +108,24 @@
         }
         .metric-label { display: block; color: var(--muted); font-size: 12px; }
         .metric-value { display: block; margin-top: 4px; overflow-wrap: anywhere; font-size: 20px; font-weight: 700; }
+        .metric[data-sensor-key] { cursor: pointer; transition: border-color .2s, background .2s, transform .2s; }
+        .metric[data-sensor-key]:hover,
+        .metric[data-sensor-key]:focus-visible {
+            border-color: var(--accent); background: rgba(85, 214, 190, .08);
+            transform: translateY(-1px); outline: none;
+        }
+        .sensor-chart-dialog {
+            width: min(920px, calc(100vw - 32px)); border: 1px solid var(--border);
+            border-radius: 18px; background: #111a2b; color: var(--text); padding: 18px;
+        }
+        .sensor-chart-dialog::backdrop { background: rgba(3, 8, 16, .78); }
+        .sensor-chart-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+        .sensor-chart-dialog h2 { font-size: 18px; }
+        .sensor-chart-close {
+            border: 1px solid var(--border); border-radius: 9px; background: var(--panel-alt);
+            color: var(--text); padding: 7px 12px; cursor: pointer;
+        }
+        #sensor-chart { display: block; width: 100%; height: 360px; }
         .metric-value.good { color: var(--green); }
         .metric-value.warn { color: var(--yellow); }
         .metric-value.bad { color: var(--red); }
@@ -214,13 +232,13 @@
             <article class="panel">
                 <div class="panel-head"><div><h2>Модуль B · Метеостанція та кухня</h2><p class="panel-note">Дані Bluetooth-сенсорів через шлюз ESP8266</p></div><span class="tag">MODULE B</span></div>
                 <div class="metrics">
-                    <div class="metric"><span class="metric-label">Температура надворі</span><strong class="metric-value" data-field="b_temp" data-unit=" °C">—</strong></div>
-                    <div class="metric"><span class="metric-label">Вологість надворі</span><strong class="metric-value" data-field="b_hum" data-unit=" %">—</strong></div>
-                    <div class="metric"><span class="metric-label">Тиск</span><strong class="metric-value" data-field="b_pres" data-unit=" мм">—</strong></div>
+                    <div class="metric" role="button" tabindex="0" data-sensor-key="b_temp" data-sensor-title="Температура надворі" data-sensor-unit="°C"><span class="metric-label">Температура надворі</span><strong class="metric-value" data-field="b_temp" data-unit=" °C">—</strong></div>
+                    <div class="metric" role="button" tabindex="0" data-sensor-key="b_hum" data-sensor-title="Вологість надворі" data-sensor-unit="%"><span class="metric-label">Вологість надворі</span><strong class="metric-value" data-field="b_hum" data-unit=" %">—</strong></div>
+                    <div class="metric" role="button" tabindex="0" data-sensor-key="b_pres" data-sensor-title="Тиск" data-sensor-unit="мм"><span class="metric-label">Тиск</span><strong class="metric-value" data-field="b_pres" data-unit=" мм">—</strong></div>
                     <div class="metric"><span class="metric-label">Опади</span><strong class="metric-value" data-field="b_rain">—</strong></div>
-                    <div class="metric"><span class="metric-label">Температура повітря</span><strong class="metric-value" data-field="b_air" data-unit=" °C">—</strong></div>
-                    <div class="metric"><span class="metric-label">Температура підлоги</span><strong class="metric-value" data-field="b_floor" data-unit=" °C">—</strong></div>
-                    <div class="metric"><span class="metric-label">Газ / метан MQ2</span><strong class="metric-value" data-field="b_gaz" data-unit=" ppm">—</strong></div>
+                    <div class="metric" role="button" tabindex="0" data-sensor-key="b_air" data-sensor-title="Температура повітря" data-sensor-unit="°C"><span class="metric-label">Температура повітря</span><strong class="metric-value" data-field="b_air" data-unit=" °C">—</strong></div>
+                    <div class="metric" role="button" tabindex="0" data-sensor-key="b_floor" data-sensor-title="Температура підлоги" data-sensor-unit="°C"><span class="metric-label">Температура підлоги</span><strong class="metric-value" data-field="b_floor" data-unit=" °C">—</strong></div>
+                    <div class="metric" role="button" tabindex="0" data-sensor-key="b_gaz" data-sensor-title="Газ / метан MQ2" data-sensor-unit="ppm"><span class="metric-label">Газ / метан MQ2</span><strong class="metric-value" data-field="b_gaz" data-unit=" ppm">—</strong></div>
                     <div class="metric"><span class="metric-label">Пакет Bluetooth</span><strong class="metric-value" data-field="last_bt_msg">—</strong></div>
                     <div class="metric"><span class="metric-label">Мін. температура (межа)</span><strong class="metric-value" data-field="b_min_temp" data-unit=" °C">—</strong></div>
                     <div class="metric"><span class="metric-label">Макс. температура (межа)</span><strong class="metric-value" data-field="b_max_temp" data-unit=" °C">—</strong></div>
@@ -229,16 +247,16 @@
             <article class="panel">
                 <div class="panel-head"><div><h2>Модуль C · Кімната</h2><p class="panel-note">Дані сенсорів UART через шлюз ESP8266</p></div><span class="tag">MODULE C</span></div>
                 <div class="metrics">
-                    <div class="metric"><span class="metric-label">Температура повітря</span><strong class="metric-value" data-field="c_temp" data-unit=" °C">—</strong></div>
-                    <div class="metric"><span class="metric-label">Вологість</span><strong class="metric-value" data-field="c_hum" data-unit=" %">—</strong></div>
-                    <div class="metric"><span class="metric-label">Тиск</span><strong class="metric-value" data-field="c_pres" data-unit=" гПа">—</strong></div>
+                    <div class="metric" role="button" tabindex="0" data-sensor-key="c_temp" data-sensor-title="Температура повітря" data-sensor-unit="°C"><span class="metric-label">Температура повітря</span><strong class="metric-value" data-field="c_temp" data-unit=" °C">—</strong></div>
+                    <div class="metric" role="button" tabindex="0" data-sensor-key="c_hum" data-sensor-title="Вологість" data-sensor-unit="%"><span class="metric-label">Вологість</span><strong class="metric-value" data-field="c_hum" data-unit=" %">—</strong></div>
+                    <div class="metric" role="button" tabindex="0" data-sensor-key="c_pres" data-sensor-title="Тиск" data-sensor-unit="гПа"><span class="metric-label">Тиск</span><strong class="metric-value" data-field="c_pres" data-unit=" гПа">—</strong></div>
                     <div class="metric"><span class="metric-label">Точка роси</span><strong class="metric-value" data-field="c_dew" data-unit=" °C">—</strong></div>
                     <div class="metric"><span class="metric-label">Висота</span><strong class="metric-value" data-field="c_alt" data-unit=" м">—</strong></div>
-                    <div class="metric"><span class="metric-label">Підлога · вікно</span><strong class="metric-value" data-field="c_f1" data-unit=" °C">—</strong></div>
-                    <div class="metric"><span class="metric-label">Підлога · стіл</span><strong class="metric-value" data-field="c_f2" data-unit=" °C">—</strong></div>
-                    <div class="metric"><span class="metric-label">CO₂</span><strong class="metric-value" data-field="c_co2" data-unit=" ppm">—</strong></div>
-                    <div class="metric"><span class="metric-label">Домішки / NH₃</span><strong class="metric-value" data-field="c_smoke" data-unit=" ppm">—</strong></div>
-                    <div class="metric"><span class="metric-label">Освітленість</span><strong class="metric-value" data-field="c_light" data-unit=" lux">—</strong></div>
+                    <div class="metric" role="button" tabindex="0" data-sensor-key="c_f1" data-sensor-title="Підлога · вікно" data-sensor-unit="°C"><span class="metric-label">Підлога · вікно</span><strong class="metric-value" data-field="c_f1" data-unit=" °C">—</strong></div>
+                    <div class="metric" role="button" tabindex="0" data-sensor-key="c_f2" data-sensor-title="Підлога · стіл" data-sensor-unit="°C"><span class="metric-label">Підлога · стіл</span><strong class="metric-value" data-field="c_f2" data-unit=" °C">—</strong></div>
+                    <div class="metric" role="button" tabindex="0" data-sensor-key="c_co2" data-sensor-title="CO₂" data-sensor-unit="ppm"><span class="metric-label">CO₂</span><strong class="metric-value" data-field="c_co2" data-unit=" ppm">—</strong></div>
+                    <div class="metric" role="button" tabindex="0" data-sensor-key="c_smoke" data-sensor-title="Домішки / NH₃" data-sensor-unit="ppm"><span class="metric-label">Домішки / NH₃</span><strong class="metric-value" data-field="c_smoke" data-unit=" ppm">—</strong></div>
+                    <div class="metric" role="button" tabindex="0" data-sensor-key="c_light" data-sensor-title="Освітленість" data-sensor-unit="lux"><span class="metric-label">Освітленість</span><strong class="metric-value" data-field="c_light" data-unit=" lux">—</strong></div>
                 </div>
             </article>
         </div>
@@ -293,6 +311,13 @@
             </article>
         </div>
     </section>
+    <dialog id="sensor-chart-dialog" class="sensor-chart-dialog">
+        <div class="sensor-chart-head">
+            <h2 id="sensor-chart-title">Історія сенсора</h2>
+            <button type="button" id="sensor-chart-close" class="sensor-chart-close">Закрити</button>
+        </div>
+        <canvas id="sensor-chart" height="360"></canvas>
+    </dialog>
     <footer><span>TIMCON · Онлайн-моніторинг та віддалене управління модулями контролю</span><span>Прийом даних через шлюз ESP8266</span></footer>
 </main>
 <script>
@@ -635,6 +660,124 @@
         }
     }
 
+    function drawSensorChart(records, title, unit) {
+        const canvas = document.getElementById("sensor-chart");
+        const context = canvas.getContext("2d");
+        const width = Math.max(canvas.clientWidth, 320);
+        const height = 360;
+        const ratio = window.devicePixelRatio || 1;
+        canvas.width = width * ratio;
+        canvas.height = height * ratio;
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+        context.clearRect(0, 0, width, height);
+
+        const padding = { left: 58, right: 18, top: 18, bottom: 42 };
+        const chartWidth = width - padding.left - padding.right;
+        const chartHeight = height - padding.top - padding.bottom;
+
+        if (!records.length) {
+            context.fillStyle = "#91a1bb";
+            context.font = "14px system-ui";
+            context.textAlign = "center";
+            context.fillText("Для цього сенсора ще немає історичних даних", width / 2, height / 2);
+            return;
+        }
+
+        const values = records.map((record) => record.value);
+        let minValue = Math.min(...values);
+        let maxValue = Math.max(...values);
+        if (minValue === maxValue) {
+            minValue -= 1;
+            maxValue += 1;
+        } else {
+            const margin = (maxValue - minValue) * 0.1;
+            minValue -= margin;
+            maxValue += margin;
+        }
+
+        context.strokeStyle = "#22314a";
+        context.fillStyle = "#91a1bb";
+        context.font = "11px system-ui";
+        context.textAlign = "right";
+        context.textBaseline = "middle";
+
+        for (let index = 0; index <= 5; index += 1) {
+            const y = padding.top + (chartHeight * index / 5);
+            const value = maxValue - ((maxValue - minValue) * index / 5);
+            context.beginPath();
+            context.moveTo(padding.left, y);
+            context.lineTo(width - padding.right, y);
+            context.stroke();
+            context.fillText(`${value.toFixed(1)} ${unit}`, padding.left - 8, y);
+        }
+
+        context.beginPath();
+        records.forEach((record, index) => {
+            const x = padding.left + (records.length === 1
+                ? chartWidth / 2
+                : chartWidth * index / (records.length - 1));
+            const y = padding.top + chartHeight -
+                ((record.value - minValue) / (maxValue - minValue)) * chartHeight;
+            if (index === 0) context.moveTo(x, y);
+            else context.lineTo(x, y);
+        });
+        context.strokeStyle = "#55d6be";
+        context.lineWidth = 2;
+        context.stroke();
+
+        if (records.length <= 300) {
+            context.fillStyle = "#55d6be";
+            records.forEach((record, index) => {
+                const x = padding.left + (records.length === 1
+                    ? chartWidth / 2
+                    : chartWidth * index / (records.length - 1));
+                const y = padding.top + chartHeight -
+                    ((record.value - minValue) / (maxValue - minValue)) * chartHeight;
+                context.beginPath();
+                context.arc(x, y, 2.2, 0, Math.PI * 2);
+                context.fill();
+            });
+        }
+
+        context.fillStyle = "#91a1bb";
+        context.textAlign = "left";
+        context.textBaseline = "top";
+        const firstTime = records[0] ? new Date(records[0].timestamp).toLocaleString("uk-UA") : "";
+        const lastTime = records.at(-1) ? new Date(records.at(-1).timestamp).toLocaleString("uk-UA") : "";
+        context.fillText(firstTime, padding.left, height - padding.bottom + 14);
+        context.textAlign = "right";
+        context.fillText(lastTime, width - padding.right, height - padding.bottom + 14);
+    }
+
+    async function openSensorChart(card) {
+        if (!selectedSlot) {
+            alert("Спочатку виберіть слот шлюзу");
+            return;
+        }
+
+        const sensorKey = card.dataset.sensorKey;
+        const title = card.dataset.sensorTitle;
+        const unit = card.dataset.sensorUnit;
+        const params = new URLSearchParams({
+            sensor_key: sensorKey,
+            slot: selectedSlot,
+            limit: "1000",
+        });
+
+        try {
+            const response = await fetch(`/api/v1/telemetry/history?${params}`, { cache: "no-store" });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const records = await response.json();
+            document.getElementById("sensor-chart-title").textContent =
+                `${title} · ${selectedSlot.toUpperCase()}`;
+            drawSensorChart(records, title, unit);
+            document.getElementById("sensor-chart-dialog").showModal();
+        } catch (error) {
+            console.error("Не вдалося завантажити історію сенсора:", error);
+            alert("Не вдалося завантажити історію сенсора");
+        }
+    }
+
     async function fetchLatest() {
         try {
             const response = await fetch("/api/v1/telemetry/latest", { cache: "no-store" });
@@ -683,6 +826,18 @@
     });
     document.querySelectorAll("[data-setting-save]").forEach((button) => {
         button.addEventListener("click", () => sendSettingCommand(button));
+    });
+    document.querySelectorAll("[data-sensor-key]").forEach((card) => {
+        card.addEventListener("click", () => openSensorChart(card));
+        card.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                openSensorChart(card);
+            }
+        });
+    });
+    document.getElementById("sensor-chart-close").addEventListener("click", () => {
+        document.getElementById("sensor-chart-dialog").close();
     });
 
     fetchLatest();

@@ -422,6 +422,65 @@ def _normalize_telemetry_payload(payload: dict[str, Any]) -> tuple[str, dict[str
     return device_id.strip(), payload
 
 
+SENSOR_HISTORY_FIELDS = {
+    "b_temp": "°C",
+    "b_hum": "%",
+    "b_pres": "мм",
+    "b_air": "°C",
+    "b_floor": "°C",
+    "b_gaz": "ppm",
+    "c_temp": "°C",
+    "c_hum": "%",
+    "c_pres": "гПа",
+    "c_f1": "°C",
+    "c_f2": "°C",
+    "c_co2": "ppm",
+    "c_smoke": "ppm",
+    "c_light": "lux",
+}
+
+
+def _store_sensor_history(db, device_id: str, received_at: datetime, payload: dict[str, Any]) -> None:
+    gateways = payload.get("gateways")
+
+    if isinstance(gateways, list):
+        for gateway in gateways:
+            if not isinstance(gateway, dict) or not gateway.get("has_data"):
+                continue
+
+            merged = dict(gateway.get("data") or {})
+            merged.update(gateway.get("parsed") or {})
+            slot = str(gateway.get("slot") or "").strip() or None
+            mac = str(gateway.get("observed_mac") or gateway.get("expected_mac") or "").strip() or None
+
+            for sensor_key, unit in SENSOR_HISTORY_FIELDS.items():
+                value = merged.get(sensor_key)
+                if isinstance(value, (int, float)) and math.isfinite(float(value)):
+                    db.add(models.SensorReading(
+                        timestamp=received_at,
+                        bridge_id=device_id,
+                        slot=slot,
+                        mac=mac,
+                        sensor_key=sensor_key,
+                        value=float(value),
+                        unit=unit,
+                    ))
+        return
+
+    for sensor_key, unit in SENSOR_HISTORY_FIELDS.items():
+        value = payload.get(sensor_key)
+        if isinstance(value, (int, float)) and math.isfinite(float(value)):
+            db.add(models.SensorReading(
+                timestamp=received_at,
+                bridge_id=device_id,
+                slot="default",
+                mac=str(payload.get("mac") or "").strip() or None,
+                sensor_key=sensor_key,
+                value=float(value),
+                unit=unit,
+            ))
+
+
 @app.post("/api/v1/telemetry")
 async def receive_telemetry(
     payload: dict[str, Any],
@@ -461,6 +520,7 @@ async def receive_telemetry(
             db.add(record)
         record.received_at = received_at
         record.payload = payload_json
+        _store_sensor_history(db, device_id, received_at, normalized_payload)
         commands_payload = _pop_pending_gateway_commands(
             db,
             bridge_identifiers=bridge_identifiers,
@@ -496,6 +556,48 @@ def get_latest_telemetry():
             "data": json.loads(record.payload),
             "received_at": record.received_at.isoformat() + "Z",
         }
+    finally:
+        db.close()
+
+
+@app.get("/api/v1/telemetry/history")
+def get_telemetry_history(
+    sensor_key: str,
+    slot: Optional[str] = None,
+    bridge_id: Optional[str] = None,
+    limit: int = 1000,
+):
+    if sensor_key not in SENSOR_HISTORY_FIELDS:
+        raise HTTPException(status_code=422, detail="Unsupported sensor_key")
+    if limit < 1 or limit > 10000:
+        raise HTTPException(status_code=422, detail="limit must be between 1 and 10000")
+
+    db = SessionLocal()
+    try:
+        query = db.query(models.SensorReading).filter(
+            models.SensorReading.sensor_key == sensor_key
+        )
+        if slot:
+            query = query.filter(models.SensorReading.slot == slot)
+        if bridge_id:
+            query = query.filter(models.SensorReading.bridge_id == bridge_id)
+
+        records = (
+            query.order_by(models.SensorReading.timestamp.desc())
+            .limit(limit)
+            .all()
+        )
+        records.reverse()
+        return [
+            {
+                "timestamp": record.timestamp.isoformat() + "Z",
+                "value": record.value,
+                "unit": record.unit,
+                "slot": record.slot,
+                "bridge_id": record.bridge_id,
+            }
+            for record in records
+        ]
     finally:
         db.close()
 

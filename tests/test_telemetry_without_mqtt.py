@@ -27,6 +27,7 @@ from app.main import (
     mqtt_handler,
     queue_gateway_command,
     receive_telemetry,
+    get_telemetry_history,
     settings,
 )
 from app.db.database import ensure_gateway_command_payload_column
@@ -40,6 +41,39 @@ def tearDownModule():
 
 
 class TelemetryWithoutMQTTTests(unittest.TestCase):
+    def test_gateway_sensor_history_is_queryable(self):
+        payload = {
+            "bridge": "TIMCON-ESP8266-GW",
+            "bridge_mac": "AA:BB:CC:DD:EE:20",
+            "sent_at": "2026-12-02T12:00:00Z",
+            "gateways": [{
+                "slot": "gw1",
+                "has_data": True,
+                "observed_mac": "AA:BB:CC:DD:EE:21",
+                "parsed": {
+                    "c_temp": 21.5,
+                    "c_hum": 46.0,
+                    "c_pres": 1012.3,
+                    "c_light": 180,
+                },
+            }],
+        }
+
+        asyncio.run(receive_telemetry(
+            payload,
+            authorization=f"Bearer {_telemetry_key}",
+        ))
+
+        history = get_telemetry_history(
+            sensor_key="c_temp",
+            slot="gw1",
+            bridge_id="AA:BB:CC:DD:EE:20",
+        )
+        self.assertEqual(len(history), 1)
+        self.assertEqual(history[0]["value"], 21.5)
+        self.assertEqual(history[0]["unit"], "°C")
+        self.assertEqual(history[0]["slot"], "gw1")
+
     def test_gateway_post_is_stored_without_mqtt_broker(self):
         payload = {
             "bridge": "TIMCON-ESP8266-GW",

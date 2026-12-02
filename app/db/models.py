@@ -47,6 +47,19 @@ class DeviceTelemetry(Base):
     payload = Column(Text, nullable=False)
 
 
+class SensorReading(Base):
+    __tablename__ = "sensor_readings"
+
+    id = Column(Integer, primary_key=True)
+    timestamp = Column(DateTime, nullable=False, index=True)
+    bridge_id = Column(String(64), nullable=True, index=True)
+    slot = Column(String(16), nullable=True, index=True)
+    mac = Column(String(32), nullable=True, index=True)
+    sensor_key = Column(String(32), nullable=False, index=True)
+    value = Column(Float, nullable=False)
+    unit = Column(String(16), nullable=True)
+
+
 class GatewayCommand(Base):
     __tablename__ = "gateway_commands"
 
