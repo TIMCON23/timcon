@@ -182,25 +182,36 @@ def _enqueue_gateway_command(cmd: GatewayCommandRequest) -> dict[str, Any]:
             raise HTTPException(status_code=422, detail="Invalid relay command")
     elif kind == "setting":
         supported_settings = {
-            "min_t_air",
-            "max_t_air",
-            "min_hum",
-            "max_hum",
-            "min_f1",
-            "max_f1",
-            "min_f2",
-            "max_f2",
-            "max_co2",
-            "max_smoke",
+            "B": {"min_temp", "max_temp"},
+            "C": {
+                "min_t_air",
+                "max_t_air",
+                "min_hum",
+                "max_hum",
+                "min_f1",
+                "max_f1",
+                "min_f2",
+                "max_f2",
+                "max_co2",
+                "max_smoke",
+            },
         }
         setting_name = (cmd.setting or "").strip()
         if (
-            mod != "C"
-            or setting_name not in supported_settings
+            mod not in supported_settings
+            or setting_name not in supported_settings.get(mod, set())
             or cmd.value is None
             or not math.isfinite(cmd.value)
         ):
-            raise HTTPException(status_code=422, detail="Invalid Module C setting")
+            raise HTTPException(status_code=422, detail="Invalid module setting")
+        if mod == "B" and (
+            not -20 <= cmd.value <= 50
+            or abs(cmd.value * 2 - round(cmd.value * 2)) > 1e-9
+        ):
+            raise HTTPException(
+                status_code=422,
+                detail="Veranda temperature thresholds must be between -20 and 50 in 0.5 degree steps",
+            )
         if setting_name in ("max_co2", "max_smoke") and (
             cmd.value < 0 or cmd.value >= 2147483648 or not cmd.value.is_integer()
         ):
@@ -216,7 +227,7 @@ def _enqueue_gateway_command(cmd: GatewayCommandRequest) -> dict[str, Any]:
         payload_json = json.dumps(
             {
                 "kind": "setting",
-                "mod": "C",
+                "mod": mod,
                 "setting": setting_name,
                 "value": cmd.value,
             },

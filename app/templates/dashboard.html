@@ -94,8 +94,10 @@
         .signal-quality.satisfactory { color: var(--yellow); background: rgba(243, 201, 105, .12); }
         .signal-quality.poor { color: var(--red); background: rgba(255, 125, 131, .12); }
         .signal-quality.unknown { color: var(--muted); background: rgba(145, 161, 187, .1); }
-        .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .7fr); gap: 18px; }
-        .stack { display: grid; gap: 18px; align-content: start; }
+        .dashboard-content { display: grid; gap: 18px; }
+        .object-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; align-items: start; }
+        .object-card { min-width: 0; }
+        .operations-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
         .panel { padding: 20px; }
         .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
         h2 { margin: 0; font-size: 18px; }
@@ -151,11 +153,14 @@
             align-items: center; gap: 9px; padding: 9px 10px;
             border: 1px solid var(--border); border-radius: 10px; background: var(--panel-alt);
         }
+        .setting-row.range-setting { grid-template-columns: minmax(0, 1fr) minmax(150px, 1fr) auto auto; }
         .setting-row label { color: var(--muted); font-size: 12px; }
         .setting-row input {
             width: 100%; padding: 7px 8px; border: 1px solid var(--border); border-radius: 7px;
             background: #101a2b; color: var(--text); font: inherit; font-size: 13px;
         }
+        .setting-row input[type="range"] { padding: 0; accent-color: var(--accent); }
+        .setting-value { color: var(--text); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
         .setting-row button, .mode-button {
             padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px;
             background: #14213a; color: var(--text); cursor: pointer; font: inherit; font-size: 12px;
@@ -177,8 +182,10 @@
             border-radius: 14px; color: var(--muted); text-align: center;
         }
         footer { display: flex; justify-content: space-between; gap: 16px; margin-top: 20px; color: var(--muted); font-size: 12px; }
-        @media (max-width: 820px) {
-            .layout { grid-template-columns: 1fr; }
+        @media (max-width: 980px) {
+            .object-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .object-card-room { grid-column: 1 / -1; }
+            .operations-grid { grid-template-columns: 1fr; }
             .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
         @media (max-width: 520px) {
@@ -186,10 +193,16 @@
             .topbar { align-items: flex-start; flex-direction: column; margin-bottom: 20px; }
             .overview-card { padding: 13px; }
             .overview-value { font-size: 16px; }
+            .object-grid { grid-template-columns: 1fr; }
+            .object-card-room { grid-column: auto; }
             .panel { padding: 16px; }
             footer { flex-direction: column; }
             .setting-row { grid-template-columns: minmax(0, 1fr) 92px; }
             .setting-row button { grid-column: 2; }
+            .setting-row.range-setting { grid-template-columns: minmax(0, 1fr) auto; }
+            .range-setting label { grid-column: 1 / -1; }
+            .range-setting input[type="range"] { grid-column: 1; }
+            .range-setting button { grid-column: 2; }
         }
     </style>
 </head>
@@ -211,13 +224,13 @@
 
     <section id="gateway-bar" class="gateway-bar" hidden aria-label="Шлюз ESP8266">
         <div class="gateway-meta">
-            Шлюз передачі: <strong id="bridge-name">GW 1</strong> · MAC шлюзу: <strong id="bridge-mac">—</strong>
+            Шлюз передачі даних на сайт: <strong id="bridge-name">GW 1</strong> · MAC шлюзу: <strong id="bridge-mac">—</strong>
         </div>
         <div id="gateway-tabs" class="gateway-tabs"></div>
     </section>
 
     <section class="overview" aria-label="Стан підключення">
-        <article class="overview-card"><span class="eyebrow">Шлюз / Модуль</span><strong id="device-id" class="overview-value">—</strong></article>
+        <article class="overview-card"><span class="eyebrow">Модуль подвійного контролю</span><strong id="device-id" class="overview-value">—</strong></article>
         <article class="overview-card"><span class="eyebrow">Останній отриманий пакет</span><strong id="received-at" class="overview-value">—</strong></article>
         <article class="overview-card"><span class="eyebrow">Wi-Fi сигнал</span><strong id="wifi-rssi" class="overview-value">—</strong><span id="wifi-quality" class="signal-quality unknown" role="status" aria-label="Якість Wi-Fi сигналу">немає даних</span></article>
         <article class="overview-card"><span class="eyebrow">З’єднання сторінки</span><strong id="websocket-status" class="overview-value">Підключення…</strong></article>
@@ -227,40 +240,72 @@
         Даних поки немає. Перевірте налаштування API-ключа та підключення шлюзу ESP8266 до Wi-Fi.
     </section>
 
-    <section id="dashboard" class="layout" hidden>
-        <div class="stack">
-            <article class="panel">
-                <div class="panel-head"><div><h2>Модуль B · Метеостанція та кухня</h2><p class="panel-note">Дані Bluetooth-сенсорів через шлюз ESP8266</p></div><span class="tag">MODULE B</span></div>
+    <section id="dashboard" class="dashboard-content" hidden>
+        <section class="object-grid" aria-label="Дані об'єктів">
+            <article class="panel object-card">
+                <div class="panel-head"><div><h2>Метеостанція</h2><p class="panel-note">Зовнішні умови та опади</p></div><span class="tag">MODULE B</span></div>
                 <div class="metrics">
                     <div class="metric" role="button" tabindex="0" data-sensor-key="b_temp" data-sensor-title="Температура надворі" data-sensor-unit="°C"><span class="metric-label">Температура надворі</span><strong class="metric-value" data-field="b_temp" data-unit=" °C">—</strong></div>
                     <div class="metric" role="button" tabindex="0" data-sensor-key="b_hum" data-sensor-title="Вологість надворі" data-sensor-unit="%"><span class="metric-label">Вологість надворі</span><strong class="metric-value" data-field="b_hum" data-unit=" %">—</strong></div>
-                    <div class="metric" role="button" tabindex="0" data-sensor-key="b_pres" data-sensor-title="Тиск" data-sensor-unit="мм"><span class="metric-label">Тиск</span><strong class="metric-value" data-field="b_pres" data-unit=" мм">—</strong></div>
+                    <div class="metric" role="button" tabindex="0" data-sensor-key="b_pres" data-sensor-title="Атмосферний тиск" data-sensor-unit="мм"><span class="metric-label">Атмосферний тиск</span><strong class="metric-value" data-field="b_pres" data-unit=" мм">—</strong></div>
                     <div class="metric"><span class="metric-label">Опади</span><strong class="metric-value" data-field="b_rain">—</strong></div>
-                    <div class="metric" role="button" tabindex="0" data-sensor-key="b_air" data-sensor-title="Температура повітря" data-sensor-unit="°C"><span class="metric-label">Температура повітря</span><strong class="metric-value" data-field="b_air" data-unit=" °C">—</strong></div>
-                    <div class="metric" role="button" tabindex="0" data-sensor-key="b_floor" data-sensor-title="Температура підлоги" data-sensor-unit="°C"><span class="metric-label">Температура підлоги</span><strong class="metric-value" data-field="b_floor" data-unit=" °C">—</strong></div>
-                    <div class="metric" role="button" tabindex="0" data-sensor-key="b_gaz" data-sensor-title="Газ / метан MQ2" data-sensor-unit="ppm"><span class="metric-label">Газ / метан MQ2</span><strong class="metric-value" data-field="b_gaz" data-unit=" ppm">—</strong></div>
-                    <div class="metric"><span class="metric-label">Пакет Bluetooth</span><strong class="metric-value" data-field="last_bt_msg">—</strong></div>
-                    <div class="metric"><span class="metric-label">Мін. температура (межа)</span><strong class="metric-value" data-field="b_min_temp" data-unit=" °C">—</strong></div>
-                    <div class="metric"><span class="metric-label">Макс. температура (межа)</span><strong class="metric-value" data-field="b_max_temp" data-unit=" °C">—</strong></div>
                 </div>
             </article>
-            <article class="panel">
-                <div class="panel-head"><div><h2>Модуль C · Кімната</h2><p class="panel-note">Дані сенсорів UART через шлюз ESP8266</p></div><span class="tag">MODULE C</span></div>
+            <article class="panel object-card">
+                <div class="panel-head"><div><h2>Веранда</h2><p class="panel-note">Температура та якість повітря</p></div><span class="tag">MODULE B</span></div>
                 <div class="metrics">
-                    <div class="metric" role="button" tabindex="0" data-sensor-key="c_temp" data-sensor-title="Температура повітря" data-sensor-unit="°C"><span class="metric-label">Температура повітря</span><strong class="metric-value" data-field="c_temp" data-unit=" °C">—</strong></div>
-                    <div class="metric" role="button" tabindex="0" data-sensor-key="c_hum" data-sensor-title="Вологість" data-sensor-unit="%"><span class="metric-label">Вологість</span><strong class="metric-value" data-field="c_hum" data-unit=" %">—</strong></div>
-                    <div class="metric" role="button" tabindex="0" data-sensor-key="c_pres" data-sensor-title="Тиск" data-sensor-unit="гПа"><span class="metric-label">Тиск</span><strong class="metric-value" data-field="c_pres" data-unit=" гПа">—</strong></div>
-                    <div class="metric"><span class="metric-label">Точка роси</span><strong class="metric-value" data-field="c_dew" data-unit=" °C">—</strong></div>
-                    <div class="metric"><span class="metric-label">Висота</span><strong class="metric-value" data-field="c_alt" data-unit=" м">—</strong></div>
-                    <div class="metric" role="button" tabindex="0" data-sensor-key="c_f1" data-sensor-title="Підлога · вікно" data-sensor-unit="°C"><span class="metric-label">Підлога · вікно</span><strong class="metric-value" data-field="c_f1" data-unit=" °C">—</strong></div>
-                    <div class="metric" role="button" tabindex="0" data-sensor-key="c_f2" data-sensor-title="Підлога · стіл" data-sensor-unit="°C"><span class="metric-label">Підлога · стіл</span><strong class="metric-value" data-field="c_f2" data-unit=" °C">—</strong></div>
-                    <div class="metric" role="button" tabindex="0" data-sensor-key="c_co2" data-sensor-title="CO₂" data-sensor-unit="ppm"><span class="metric-label">CO₂</span><strong class="metric-value" data-field="c_co2" data-unit=" ppm">—</strong></div>
-                    <div class="metric" role="button" tabindex="0" data-sensor-key="c_smoke" data-sensor-title="Домішки / NH₃" data-sensor-unit="ppm"><span class="metric-label">Домішки / NH₃</span><strong class="metric-value" data-field="c_smoke" data-unit=" ppm">—</strong></div>
-                    <div class="metric" role="button" tabindex="0" data-sensor-key="c_light" data-sensor-title="Освітленість" data-sensor-unit="lux"><span class="metric-label">Освітленість</span><strong class="metric-value" data-field="c_light" data-unit=" lux">—</strong></div>
+                    <div class="metric" role="button" tabindex="0" data-sensor-key="b_air" data-sensor-title="Температура повітря (веранда)" data-sensor-unit="°C"><span class="metric-label">Температура повітря (веранда)</span><strong class="metric-value" data-field="b_air" data-unit=" °C">—</strong></div>
+                    <div class="metric" role="button" tabindex="0" data-sensor-key="b_floor" data-sensor-title="Температура підлоги (веранда)" data-sensor-unit="°C"><span class="metric-label">Температура підлоги (веранда)</span><strong class="metric-value" data-field="b_floor" data-unit=" °C">—</strong></div>
+                    <div class="metric" role="button" tabindex="0" data-sensor-key="b_gaz" data-sensor-title="Газ метан" data-sensor-unit="ppm"><span class="metric-label">Газ метан</span><strong class="metric-value" data-field="b_gaz" data-unit=" ppm">—</strong></div>
+                </div>
+                <div class="setting-grid" aria-label="Температурні межі веранди">
+                    <div class="setting-row range-setting">
+                        <label for="setting-min_temp">Мін. температура веранди · °C</label>
+                        <input id="setting-min_temp" type="range" min="-20" max="50" step="0.5" value="0" data-setting-input="min_temp" data-setting-telemetry="b_min_temp">
+                        <output class="setting-value" data-setting-output="min_temp">—</output>
+                        <button type="button" data-setting-save="min_temp" data-setting-module="B" disabled>Застосувати</button>
+                    </div>
+                    <div class="setting-row range-setting">
+                        <label for="setting-max_temp">Макс. температура веранди · °C</label>
+                        <input id="setting-max_temp" type="range" min="-20" max="50" step="0.5" value="0" data-setting-input="max_temp" data-setting-telemetry="b_max_temp">
+                        <output class="setting-value" data-setting-output="max_temp">—</output>
+                        <button type="button" data-setting-save="max_temp" data-setting-module="B" disabled>Застосувати</button>
+                    </div>
                 </div>
             </article>
-        </div>
-        <div class="stack">
+            <article class="panel object-card object-card-room">
+                <div class="panel-head"><div><h2>Кімната</h2><p class="panel-note">Клімат, підлога та якість повітря</p></div><span class="tag">MODULE C</span></div>
+                <div class="metrics">
+                    <div class="metric" role="button" tabindex="0" data-sensor-key="c_temp" data-sensor-title="Температура (кімната)" data-sensor-unit="°C"><span class="metric-label">Температура (кімната)</span><strong class="metric-value" data-field="c_temp" data-unit=" °C">—</strong></div>
+                    <div class="metric" role="button" tabindex="0" data-sensor-key="c_hum" data-sensor-title="Вологість (кімната)" data-sensor-unit="%"><span class="metric-label">Вологість (кімната)</span><strong class="metric-value" data-field="c_hum" data-unit=" %">—</strong></div>
+                    <div class="metric"><span class="metric-label">Висота над рівнем моря</span><strong class="metric-value" data-field="c_alt" data-unit=" м">—</strong></div>
+                    <div class="metric"><span class="metric-label">Точка роси</span><strong class="metric-value" data-field="c_dew" data-unit=" °C">—</strong></div>
+                    <div class="metric" role="button" tabindex="0" data-sensor-key="c_pres" data-sensor-title="Тиск (кімната)" data-sensor-unit="гПа"><span class="metric-label">Тиск (кімната)</span><strong class="metric-value" data-field="c_pres" data-unit=" гПа">—</strong></div>
+                    <div class="metric" role="button" tabindex="0" data-sensor-key="c_f1" data-sensor-title="Температура підлоги (1)" data-sensor-unit="°C"><span class="metric-label">Температура підлоги (1)</span><strong class="metric-value" data-field="c_f1" data-unit=" °C">—</strong></div>
+                    <div class="metric" role="button" tabindex="0" data-sensor-key="c_f2" data-sensor-title="Температура підлоги (2)" data-sensor-unit="°C"><span class="metric-label">Температура підлоги (2)</span><strong class="metric-value" data-field="c_f2" data-unit=" °C">—</strong></div>
+                    <div class="metric" role="button" tabindex="0" data-sensor-key="c_light" data-sensor-title="Освітленість (кімната)" data-sensor-unit="lux"><span class="metric-label">Освітленість (кімната)</span><strong class="metric-value" data-field="c_light" data-unit=" lux">—</strong></div>
+                    <div class="metric" role="button" tabindex="0" data-sensor-key="c_co2" data-sensor-title="Газ CO₂" data-sensor-unit="ppm"><span class="metric-label">Газ CO₂</span><strong class="metric-value" data-field="c_co2" data-unit=" ppm">—</strong></div>
+                    <div class="metric" role="button" tabindex="0" data-sensor-key="c_smoke" data-sensor-title="Домішки в повітрі (NH₃)" data-sensor-unit="ppm"><span class="metric-label">Домішки в повітрі (NH₃)</span><strong class="metric-value" data-field="c_smoke" data-unit=" ppm">—</strong></div>
+                </div>
+            </article>
+        </section>
+        <article class="panel">
+            <div class="panel-head"><div><h2>Налаштування</h2><p class="panel-note">Параметри автоматичного режиму Module C‑1</p></div><span class="tag">MODULE C‑1</span></div>
+            <p class="setting-note">Значення з EEPROM; для кожного параметра надсилається окрема команда. Для приймання команд потрібні оновлені прошивки ESP8266, ESP32 та C‑1. Команда стане в чергу Render; застосування підтвердиться лише після оновлення телеметрії.</p>
+            <div class="setting-grid">
+                <div class="setting-row"><label for="setting-min_t_air">Мін. температура повітря · °C</label><input id="setting-min_t_air" type="number" step="0.1" data-setting-input="min_t_air"><button type="button" data-setting-save="min_t_air" disabled>Зберегти</button></div>
+                <div class="setting-row"><label for="setting-max_t_air">Макс. температура повітря · °C</label><input id="setting-max_t_air" type="number" step="0.1" data-setting-input="max_t_air"><button type="button" data-setting-save="max_t_air" disabled>Зберегти</button></div>
+                <div class="setting-row"><label for="setting-min_hum">Мін. вологість · %</label><input id="setting-min_hum" type="number" min="0" max="100" step="0.1" data-setting-input="min_hum"><button type="button" data-setting-save="min_hum" disabled>Зберегти</button></div>
+                <div class="setting-row"><label for="setting-max_hum">Макс. вологість · %</label><input id="setting-max_hum" type="number" min="0" max="100" step="0.1" data-setting-input="max_hum"><button type="button" data-setting-save="max_hum" disabled>Зберегти</button></div>
+                <div class="setting-row"><label for="setting-min_f1">Мін. підлога · вікно · °C</label><input id="setting-min_f1" type="number" step="0.1" data-setting-input="min_f1"><button type="button" data-setting-save="min_f1" disabled>Зберегти</button></div>
+                <div class="setting-row"><label for="setting-max_f1">Макс. підлога · вікно · °C</label><input id="setting-max_f1" type="number" step="0.1" data-setting-input="max_f1"><button type="button" data-setting-save="max_f1" disabled>Зберегти</button></div>
+                <div class="setting-row"><label for="setting-min_f2">Мін. підлога · стіл · °C</label><input id="setting-min_f2" type="number" step="0.1" data-setting-input="min_f2"><button type="button" data-setting-save="min_f2" disabled>Зберегти</button></div>
+                <div class="setting-row"><label for="setting-max_f2">Макс. підлога · стіл · °C</label><input id="setting-max_f2" type="number" step="0.1" data-setting-input="max_f2"><button type="button" data-setting-save="max_f2" disabled>Зберегти</button></div>
+                <div class="setting-row"><label for="setting-max_co2">Макс. CO₂ · ppm</label><input id="setting-max_co2" type="number" min="0" step="1" data-setting-input="max_co2"><button type="button" data-setting-save="max_co2" disabled>Зберегти</button></div>
+                <div class="setting-row"><label for="setting-max_smoke">Макс. дим / NH₃ · ppm</label><input id="setting-max_smoke" type="number" min="0" step="1" data-setting-input="max_smoke"><button type="button" data-setting-save="max_smoke" disabled>Зберегти</button></div>
+            </div>
+        </article>
+        <section class="operations-grid" aria-label="Системні параметри та керування">
             <article class="panel">
                 <div class="panel-head"><div><h2>Стан системи</h2><p class="panel-note">Живлення, сигналізація та шлюз ESP8266</p></div></div>
                 <div class="system-list">
@@ -293,23 +338,7 @@
                 <p class="setting-note">Кухонні реле B показують отриманий стан; команда з Render зараз вимкнена, бо прошивка Module B не обробляє Bluetooth-команди SET_RELAY.</p>
                 <div class="system-row"><span class="system-label">Автоматичний режим C‑1</span><button class="mode-button" type="button" data-command-module="C" data-command-channel="0" data-command-state="0" disabled>Авто-режим</button></div>
             </article>
-            <article class="panel">
-                <div class="panel-head"><div><h2>Налаштування Module C‑1</h2><p class="panel-note">Значення з EEPROM; для кожного параметра надсилається окрема команда</p></div><span class="tag">MODULE C‑1</span></div>
-                <p class="setting-note">Для приймання команд потрібні оновлені прошивки ESP8266, ESP32 та C‑1. Команда стане в чергу Render; застосування підтвердиться лише після оновлення телеметрії.</p>
-                <div class="setting-grid">
-                    <div class="setting-row"><label for="setting-min_t_air">Мін. температура повітря · °C</label><input id="setting-min_t_air" type="number" step="0.1" data-setting-input="min_t_air"><button type="button" data-setting-save="min_t_air" disabled>Зберегти</button></div>
-                    <div class="setting-row"><label for="setting-max_t_air">Макс. температура повітря · °C</label><input id="setting-max_t_air" type="number" step="0.1" data-setting-input="max_t_air"><button type="button" data-setting-save="max_t_air" disabled>Зберегти</button></div>
-                    <div class="setting-row"><label for="setting-min_hum">Мін. вологість · %</label><input id="setting-min_hum" type="number" min="0" max="100" step="0.1" data-setting-input="min_hum"><button type="button" data-setting-save="min_hum" disabled>Зберегти</button></div>
-                    <div class="setting-row"><label for="setting-max_hum">Макс. вологість · %</label><input id="setting-max_hum" type="number" min="0" max="100" step="0.1" data-setting-input="max_hum"><button type="button" data-setting-save="max_hum" disabled>Зберегти</button></div>
-                    <div class="setting-row"><label for="setting-min_f1">Мін. підлога · вікно · °C</label><input id="setting-min_f1" type="number" step="0.1" data-setting-input="min_f1"><button type="button" data-setting-save="min_f1" disabled>Зберегти</button></div>
-                    <div class="setting-row"><label for="setting-max_f1">Макс. підлога · вікно · °C</label><input id="setting-max_f1" type="number" step="0.1" data-setting-input="max_f1"><button type="button" data-setting-save="max_f1" disabled>Зберегти</button></div>
-                    <div class="setting-row"><label for="setting-min_f2">Мін. підлога · стіл · °C</label><input id="setting-min_f2" type="number" step="0.1" data-setting-input="min_f2"><button type="button" data-setting-save="min_f2" disabled>Зберегти</button></div>
-                    <div class="setting-row"><label for="setting-max_f2">Макс. підлога · стіл · °C</label><input id="setting-max_f2" type="number" step="0.1" data-setting-input="max_f2"><button type="button" data-setting-save="max_f2" disabled>Зберегти</button></div>
-                    <div class="setting-row"><label for="setting-max_co2">Макс. CO₂ · ppm</label><input id="setting-max_co2" type="number" min="0" step="1" data-setting-input="max_co2"><button type="button" data-setting-save="max_co2" disabled>Зберегти</button></div>
-                    <div class="setting-row"><label for="setting-max_smoke">Макс. дим / NH₃ · ppm</label><input id="setting-max_smoke" type="number" min="0" step="1" data-setting-input="max_smoke"><button type="button" data-setting-save="max_smoke" disabled>Зберегти</button></div>
-                </div>
-            </article>
-        </div>
+        </section>
     </section>
     <dialog id="sensor-chart-dialog" class="sensor-chart-dialog">
         <div class="sensor-chart-head">
@@ -503,6 +532,14 @@
         updateRelayCommandButtons();
     }
 
+    function updateSettingOutput(input) {
+        const output = document.querySelector(`[data-setting-output="${input.dataset.settingInput}"]`);
+        if (!output) return;
+        output.textContent = input.dataset.ready === "true"
+            ? `${Number(input.value).toFixed(1)} °C`
+            : "—";
+    }
+
     function updateSettingInputs(node) {
         if (renderedSettingsSlot !== selectedSlot) {
             renderedSettingsSlot = selectedSlot;
@@ -512,11 +549,15 @@
         }
 
         document.querySelectorAll("[data-setting-input]").forEach((input) => {
-            if (input.dataset.dirty) return;
+            if (input.dataset.dirty) {
+                updateSettingOutput(input);
+                return;
+            }
             const setting = input.dataset.settingInput;
             const pendingKey = `${selectedSlot}:${setting}`;
             const pendingValue = pendingSettings.get(pendingKey);
-            const observedValue = Number(node[setting]);
+            const telemetryField = input.dataset.settingTelemetry || setting;
+            const observedValue = Number(node[telemetryField]);
             if (pendingValue !== undefined) {
                 if (Number.isFinite(observedValue) && Math.abs(observedValue - pendingValue) < 0.001) {
                     pendingSettings.delete(pendingKey);
@@ -524,11 +565,19 @@
                 } else {
                     input.value = String(pendingValue);
                 }
+                input.dataset.ready = "true";
+                updateSettingOutput(input);
                 return;
             }
-            input.value = node[setting] === undefined || node[setting] === null || node[setting] === ""
-                ? ""
-                : Number.isFinite(observedValue) ? String(observedValue) : "";
+            const hasObservedValue = node[telemetryField] !== undefined &&
+                node[telemetryField] !== null &&
+                node[telemetryField] !== "" &&
+                Number.isFinite(observedValue);
+            input.dataset.ready = hasObservedValue ? "true" : "";
+            input.value = hasObservedValue
+                ? String(observedValue)
+                : input.type === "range" ? input.min : "";
+            updateSettingOutput(input);
         });
     }
 
@@ -561,7 +610,9 @@
             button.disabled = !canSend || button.dataset.commandModule !== "C";
         });
         document.querySelectorAll("[data-setting-save]").forEach((button) => {
-            button.disabled = !canSend;
+            const input = document.querySelector(`[data-setting-input="${button.dataset.settingSave}"]`);
+            const needsObservedValue = input && input.type === "range";
+            button.disabled = !canSend || !input || (needsObservedValue && input.dataset.ready !== "true");
         });
     }
 
@@ -622,10 +673,19 @@
         if (button.disabled) return;
         const setting = button.dataset.settingSave;
         const input = document.querySelector(`[data-setting-input="${setting}"]`);
+        if (input.type === "range" && input.dataset.ready !== "true") {
+            setCommandFeedback("Немає отриманого значення порога для цього налаштування.", "error");
+            return;
+        }
         const rawValue = input.value.trim();
         const value = Number(rawValue);
         if (!rawValue || !Number.isFinite(value)) {
             setCommandFeedback("Введіть коректне числове значення.", "error");
+            return;
+        }
+        if (button.dataset.settingModule === "B" &&
+            (value < -20 || value > 50 || !Number.isInteger(value * 2))) {
+            setCommandFeedback("Температурні межі веранди мають бути в межах −20–50 °C з кроком 0,5 °C.", "error");
             return;
         }
         if ((setting === "max_co2" || setting === "max_smoke") &&
@@ -644,7 +704,7 @@
             target: selectedSlot,
             mac: gateway.observed_mac || gateway.expected_mac || null,
             kind: "setting",
-            mod: "C",
+            mod: button.dataset.settingModule || "C",
             setting,
             value,
         };
@@ -657,6 +717,8 @@
             pendingSettings.set(pendingKey, value);
             input.dataset.dirty = "";
             input.value = String(value);
+            input.dataset.ready = "true";
+            updateSettingOutput(input);
         }
     }
 
@@ -822,6 +884,7 @@
     document.querySelectorAll("[data-setting-input]").forEach((input) => {
         input.addEventListener("input", () => {
             input.dataset.dirty = "true";
+            updateSettingOutput(input);
         });
     });
     document.querySelectorAll("[data-setting-save]").forEach((button) => {

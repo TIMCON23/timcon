@@ -121,6 +121,72 @@ class TelemetryWithoutMQTTTests(unittest.TestCase):
         self.assertEqual(latest["data"]["gateways"], payload["gateways"])
         self.assertEqual(health["status"], "ok")
 
+    def test_module_b_veranda_temperature_settings_are_dispatched(self):
+        payload = {
+            "bridge": "TIMCON-ESP8266-GW",
+            "bridge_mac": "AA:BB:CC:DD:EE:30",
+            "gateways": [{"slot": "gw1", "has_data": True}],
+        }
+
+        async def submit_settings():
+            for setting, value in (("min_temp", -5.5), ("max_temp", 28.0)):
+                await queue_gateway_command(
+                    GatewayCommandRequest(
+                        bridge_id="AA:BB:CC:DD:EE:30",
+                        target="gw1",
+                        mac="AA:BB:CC:DD:EE:31",
+                        kind="setting",
+                        mod="B",
+                        setting=setting,
+                        value=value,
+                    ),
+                    authorization=f"Bearer {_control_key}",
+                )
+            return await receive_telemetry(
+                payload,
+                authorization=f"Bearer {_telemetry_key}",
+            )
+
+        response = asyncio.run(submit_settings())
+        self.assertEqual(
+            response["commands"],
+            [
+                {
+                    "kind": "setting",
+                    "mod": "B",
+                    "setting": "min_temp",
+                    "value": -5.5,
+                    "target": "gw1",
+                    "mac": "AA:BB:CC:DD:EE:31",
+                },
+                {
+                    "kind": "setting",
+                    "mod": "B",
+                    "setting": "max_temp",
+                    "value": 28.0,
+                    "target": "gw1",
+                    "mac": "AA:BB:CC:DD:EE:31",
+                },
+            ],
+        )
+
+    def test_module_b_veranda_temperature_setting_rejects_invalid_range(self):
+        async def submit_invalid_setting():
+            await queue_gateway_command(
+                GatewayCommandRequest(
+                    target="gw1",
+                    kind="setting",
+                    mod="B",
+                    setting="min_temp",
+                    value=-20.5,
+                ),
+                authorization=f"Bearer {_control_key}",
+            )
+
+        with self.assertRaises(HTTPException) as error:
+            asyncio.run(submit_invalid_setting())
+        self.assertEqual(error.exception.status_code, 422)
+
     def test_module_c_setting_is_dispatched_through_telemetry(self):
         payload = {
             "bridge": "TIMCON-ESP8266-GW",
