@@ -217,7 +217,7 @@
             </div>
         </div>
         <div class="topbar-actions">
-            <a class="nav-btn" href="/incubator">Інкубатор GW‑2</a>
+            <a class="nav-btn" href="/incubator">Інкубатор</a>
             <a class="nav-btn" href="/register">Реєстрація та вхід</a>
             <div id="device-status" class="status"><span class="dot"></span><span id="device-status-text">Очікування даних</span></div>
         </div>
@@ -445,8 +445,8 @@
             const btn = document.createElement("button");
             btn.type = "button";
             btn.className = `gw-tab${gw.slot === selectedSlot ? " active" : ""}${gw.has_data ? " has-data" : ""}`;
-            btn.textContent = gw.slot.toUpperCase();
-            btn.title = `${gw.observed_mac || gw.expected_mac || gw.slot} · ${gw.has_data ? (gw.last_seen || "Активний") : "Очікує даних"}`;
+            btn.textContent = gw.slot === "gw2" ? "Інкубатор" : gw.slot.toUpperCase();
+            btn.title = `${gw.slot === "gw2" ? "Інкубатор" : gw.slot.toUpperCase()} · ${gw.observed_mac || gw.expected_mac || gw.slot} · ${gw.has_data ? (gw.last_seen || "Активний") : "Очікує даних"}`;
             btn.onclick = () => {
                 if (gw.slot === "gw2") {
                     window.location.href = "/incubator";

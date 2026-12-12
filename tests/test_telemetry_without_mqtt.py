@@ -63,6 +63,9 @@ class TelemetryWithoutMQTTTests(unittest.TestCase):
         response = asyncio.run(render_page())
         self.assertEqual(response.template.name, "dashboard_incubator.html")
         self.assertIn(b"inc_tray1_temp", response.body)
+        self.assertIn(b"inc_mq135_raw", response.body)
+        self.assertIn(b"tray-delta", response.body)
+        self.assertNotIn(b"data-value=\"inc_egg_temp\"", response.body)
 
     def test_gateway_incubator_readings_are_stored_in_history(self):
         payload = {
@@ -75,8 +78,10 @@ class TelemetryWithoutMQTTTests(unittest.TestCase):
                 "parsed": {
                     "inc_air_temp": 37.6,
                     "inc_tray1_temp": 37.4,
-                    "inc_egg_temp": 36.9,
+                    "inc_tray2_temp": 37.5,
+                    "inc_tray3_temp": 37.2,
                     "inc_hum": 52.0,
+                    "inc_mq135_raw": 1234,
                     "inc_co2_raw": 1234,
                     "inc_heater_pct": 35,
                 },
@@ -97,8 +102,10 @@ class TelemetryWithoutMQTTTests(unittest.TestCase):
         for sensor_key, expected_value, expected_unit in (
             ("inc_air_temp", 37.6, "C"),
             ("inc_tray1_temp", 37.4, "C"),
-            ("inc_egg_temp", 36.9, "C"),
+            ("inc_tray2_temp", 37.5, "C"),
+            ("inc_tray3_temp", 37.2, "C"),
             ("inc_hum", 52.0, "%"),
+            ("inc_mq135_raw", 1234.0, "ADC"),
             ("inc_co2_raw", 1234.0, "ADC"),
             ("inc_heater_pct", 35.0, "%"),
             ("inc_water_temp", 28.5, "C"),
@@ -113,6 +120,26 @@ class TelemetryWithoutMQTTTests(unittest.TestCase):
             self.assertEqual(len(history), 1, sensor_key)
             self.assertEqual(history[0]["value"], expected_value, sensor_key)
             self.assertEqual(history[0]["unit"], expected_unit, sensor_key)
+
+    def test_legacy_mq135_field_remains_queryable(self):
+        payload = {
+            "device_id": "legacy-incubator",
+            "inc_co2_raw": 789,
+        }
+
+        asyncio.run(receive_telemetry(
+            payload,
+            authorization=f"Bearer {_telemetry_key}",
+        ))
+
+        history = get_telemetry_history(
+            sensor_key="inc_mq135_raw",
+            slot="default",
+            bridge_id="legacy-incubator",
+        )
+        self.assertEqual(len(history), 1)
+        self.assertEqual(history[0]["value"], 789.0)
+        self.assertEqual(history[0]["unit"], "ADC")
 
     def test_gateway_sensor_history_is_queryable(self):
         payload = {

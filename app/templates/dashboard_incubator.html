@@ -117,21 +117,65 @@
     <section id="incubator-dashboard" hidden>
         <section class="panel" aria-labelledby="sensor-title">
             <div class="panel-head">
-                <div><h2 id="sensor-title">Показники інкубатора</h2><p class="note">Значення з пакета ESP8266-mini</p></div>
+                <div><h2 id="sensor-title">Клімат камери та 3 лотки яєць</h2><p class="note">Si7021 (повітря й вологість) · 4 DS18B20 (лотки й вода) · MQ135 (газ) · AM2120 (резерв ESP)</p></div>
                 <span id="gateway-status" class="note">—</span>
             </div>
             <div class="metrics">
                 <article class="card"><span class="label">Температура повітря · Si7021</span><strong class="value" data-value="inc_air_temp" data-unit=" °C">—</strong></article>
-                <article class="card"><span class="label">Температура лотка №1</span><strong class="value" data-value="inc_tray1_temp" data-unit=" °C">—</strong></article>
-                <article class="card"><span class="label">Температура лотка №2</span><strong class="value" data-value="inc_tray2_temp" data-unit=" °C">—</strong></article>
-                <article class="card"><span class="label">Температура лотка №3</span><strong class="value" data-value="inc_tray3_temp" data-unit=" °C">—</strong></article>
-                <article class="card"><span class="label">Температура яйця · DS18B20 №0</span><strong class="value" data-value="inc_egg_temp" data-unit=" °C">—</strong></article>
-                <article class="card"><span class="label">Температура води · DS18B20 №1</span><strong class="value" data-value="inc_water_temp" data-unit=" °C">—</strong></article>
                 <article class="card"><span class="label">Відносна вологість · Si7021</span><strong class="value" data-value="inc_hum" data-unit=" %">—</strong></article>
-                <article class="card"><span class="label">CO₂ · сире значення АЦП</span><strong class="value" data-value="inc_co2_raw">—</strong></article>
+                <article class="card"><span class="label">Лоток 1 · верхній · DS18B20</span><strong class="value" data-value="inc_tray1_temp" data-unit=" °C">—</strong></article>
+                <article class="card"><span class="label">Лоток 2 · середній · DS18B20</span><strong class="value" data-value="inc_tray2_temp" data-unit=" °C">—</strong></article>
+                <article class="card"><span class="label">Лоток 3 · нижній · DS18B20</span><strong class="value" data-value="inc_tray3_temp" data-unit=" °C">—</strong></article>
+                <article class="card"><span class="label">Градієнт між лотками (ΔT)</span><strong id="tray-delta" class="value">—</strong></article>
+                <article class="card"><span class="label">Контроль температури · AM2120 ESP</span><strong class="value" data-value="am2120_temp" data-unit=" °C">—</strong></article>
+                <article class="card"><span class="label">Контроль вологості · AM2120 ESP</span><strong class="value" data-value="am2120_hum" data-unit=" %">—</strong></article>
+                <article class="card"><span class="label">Температура води · DS18B20</span><strong class="value" data-value="inc_water_temp" data-unit=" °C">—</strong></article>
+                <article class="card"><span class="label">Загазованість · MQ135 · сирий АЦП</span><strong class="value" data-value="inc_mq135_raw" data-unit=" / 4095">—</strong></article>
                 <article class="card"><span class="label">Потужність нагрівача · PID</span><strong class="value" data-value="inc_heater_pct" data-unit=" %">—</strong></article>
-                <article class="card"><span class="label">Температура · AM2120</span><strong class="value" data-value="am2120_temp" data-unit=" °C">—</strong></article>
-                <article class="card"><span class="label">Вологість · AM2120</span><strong class="value" data-value="am2120_hum" data-unit=" %">—</strong></article>
+                <article class="card"><span class="label">Статистика UART · пакети OK / CRC</span><strong id="uart-stats" class="value">—</strong></article>
+            </div>
+        </section>
+
+        <section class="panel" aria-labelledby="module-data-title">
+            <div class="panel-head">
+                <div><h2 id="module-data-title">Інші датчики шлюзу</h2><p class="note">Повний набір вимірювань модулів B і C зі слота GW‑2</p></div>
+            </div>
+            <div class="metrics">
+                <article class="card"><span class="label">Температура надворі · B</span><strong class="value" data-value="b_temp" data-unit=" °C">—</strong></article>
+                <article class="card"><span class="label">Вологість надворі · B</span><strong class="value" data-value="b_hum" data-unit=" %">—</strong></article>
+                <article class="card"><span class="label">Тиск · B</span><strong class="value" data-value="b_pres" data-unit=" мм рт. ст.">—</strong></article>
+                <article class="card"><span class="label">Температура повітря · B</span><strong class="value" data-value="b_air" data-unit=" °C">—</strong></article>
+                <article class="card"><span class="label">Температура підлоги · B</span><strong class="value" data-value="b_floor" data-unit=" °C">—</strong></article>
+                <article class="card"><span class="label">Опади · B</span><strong class="value" data-value="b_rain">—</strong></article>
+                <article class="card"><span class="label">Газ · B</span><strong class="value" data-value="b_gaz">—</strong></article>
+                <article class="card"><span class="label">Мінімальна температура · B</span><strong class="value" data-value="b_min_temp" data-unit=" °C">—</strong></article>
+                <article class="card"><span class="label">Максимальна температура · B</span><strong class="value" data-value="b_max_temp" data-unit=" °C">—</strong></article>
+                <article class="card"><span class="label">Температура · C</span><strong class="value" data-value="c_temp" data-unit=" °C">—</strong></article>
+                <article class="card"><span class="label">Вологість · C</span><strong class="value" data-value="c_hum" data-unit=" %">—</strong></article>
+                <article class="card"><span class="label">Тиск · C</span><strong class="value" data-value="c_pres" data-unit=" гПа">—</strong></article>
+                <article class="card"><span class="label">Точка роси · C</span><strong class="value" data-value="c_dew" data-unit=" °C">—</strong></article>
+                <article class="card"><span class="label">Висота · C</span><strong class="value" data-value="c_alt" data-unit=" м">—</strong></article>
+                <article class="card"><span class="label">Температура підлоги 1 · C</span><strong class="value" data-value="c_f1" data-unit=" °C">—</strong></article>
+                <article class="card"><span class="label">Температура підлоги 2 · C</span><strong class="value" data-value="c_f2" data-unit=" °C">—</strong></article>
+                <article class="card"><span class="label">CO₂ · C</span><strong class="value" data-value="c_co2">—</strong></article>
+                <article class="card"><span class="label">Дим / NH₃ · C</span><strong class="value" data-value="c_smoke">—</strong></article>
+                <article class="card"><span class="label">Освітленість · C</span><strong class="value" data-value="c_light" data-unit=" lux">—</strong></article>
+            </div>
+        </section>
+
+        <section class="panel" aria-labelledby="module-relay-title">
+            <div class="panel-head">
+                <div><h2 id="module-relay-title">Реле модулів B і C</h2><p class="note">Стани релейних виходів, які також передає шлюз</p></div>
+            </div>
+            <div class="relay-grid">
+                <article class="card relay"><span class="label">Реле B1</span><strong class="value" data-relay="rb1">—</strong></article>
+                <article class="card relay"><span class="label">Реле B2</span><strong class="value" data-relay="rb2">—</strong></article>
+                <article class="card relay"><span class="label">Реле B3</span><strong class="value" data-relay="rb3">—</strong></article>
+                <article class="card relay"><span class="label">Реле B4</span><strong class="value" data-relay="rb4">—</strong></article>
+                <article class="card relay"><span class="label">Реле C1</span><strong class="value" data-relay="rc1">—</strong></article>
+                <article class="card relay"><span class="label">Реле C2</span><strong class="value" data-relay="rc2">—</strong></article>
+                <article class="card relay"><span class="label">Реле C3</span><strong class="value" data-relay="rc3">—</strong></article>
+                <article class="card relay"><span class="label">Реле C4</span><strong class="value" data-relay="rc4">—</strong></article>
             </div>
         </section>
 
@@ -157,6 +201,10 @@
             <div class="system-grid">
                 <div class="system-row"><span class="label">Зв'язок STM32 ↔ ESP8266-mini</span><strong id="stm32-online" class="value">—</strong></div>
                 <div class="system-row"><span class="label">Датчик AM2120</span><strong id="am2120-online" class="value">—</strong></div>
+                <div class="system-row"><span class="label">Зв'язок Bluetooth</span><strong id="bt-ok" class="value">—</strong></div>
+                <div class="system-row"><span class="label">Живлення 220 V</span><strong id="power-220v-off" class="value">—</strong></div>
+                <div class="system-row"><span class="label">Охоронна система</span><strong id="alarm-active" class="value">—</strong></div>
+                <div class="system-row"><span class="label">Загальна тривога</span><strong id="alarm-triggered" class="value">—</strong></div>
                 <div class="system-row"><span class="label">Wi-Fi ESP8266-mini</span><strong id="wifi-connected" class="value">—</strong></div>
                 <div class="system-row"><span class="label">Зв'язок із Render</span><strong id="render-connected" class="value">—</strong></div>
                 <div class="system-row"><span class="label">mDNS</span><strong id="mdns-ready" class="value">—</strong></div>
@@ -167,11 +215,14 @@
                 <div class="system-row"><span class="label">Помилка датчика</span><strong id="sensor-alarm" class="value">—</strong></div>
                 <div class="system-row"><span class="label">Перегрів</span><strong id="overheat-alarm" class="value">—</strong></div>
                 <div class="system-row"><span class="label">Недогрів</span><strong id="underheat-alarm" class="value">—</strong></div>
-                <div class="system-row"><span class="label">Перевищення CO₂</span><strong id="co2-alarm" class="value">—</strong></div>
+                <div class="system-row"><span class="label">Перевищення порога MQ135</span><strong id="mq135-alarm" class="value">—</strong></div>
                 <div class="system-row"><span class="label">Маска станів датчиків</span><strong id="sensor-mask" class="value">—</strong></div>
                 <div class="system-row"><span class="label">Маска аварій</span><strong id="alarm-mask" class="value">—</strong></div>
                 <div class="system-row"><span class="label">RSSI ESP8266-mini</span><strong id="node-rssi" class="value">—</strong></div>
                 <div class="system-row"><span class="label">Час роботи STM32</span><strong class="value" data-value="stm32_uptime_sec" data-format="duration">—</strong></div>
+                <div class="system-row"><span class="label">Ідентифікатор пристрою</span><strong class="value" data-value="device_id">—</strong></div>
+                <div class="system-row"><span class="label">Час роботи ESP8266-mini</span><strong class="value" data-value="uptime_ms" data-format="duration-ms">—</strong></div>
+                <div class="system-row"><span class="label">Останнє повідомлення Bluetooth</span><strong class="value" data-value="last_bt_msg">—</strong></div>
                 <div class="system-row"><span class="label">Локальне ім'я ESP8266-mini</span><strong class="value" data-value="local_hostname">—</strong></div>
                 <div class="system-row"><span class="label">Локальна IP-адреса</span><strong class="value" data-value="local_ip">—</strong></div>
                 <div class="system-row"><span class="label">HTTP-код Render</span><strong class="value" data-value="render_http_code">—</strong></div>
@@ -180,9 +231,12 @@
                 <div class="system-row"><span class="label">Успішні пакети STM32</span><strong class="value" data-value="packets_ok">—</strong></div>
                 <div class="system-row"><span class="label">Помилки CRC</span><strong class="value" data-value="crc_errors">—</strong></div>
                 <div class="system-row"><span class="label">Маска реле</span><strong class="value" data-value="inc_relays" data-format="hex">—</strong></div>
-                <div class="system-row"><span class="label">Кількість датчиків</span><strong class="value" data-value="inc_sensors">—</strong></div>
-                <div class="system-row"><span class="label">Кількість аварій</span><strong class="value" data-value="inc_alarms">—</strong></div>
+                <div class="system-row"><span class="label">Маска станів датчиків · десяткова</span><strong class="value" data-value="inc_sensors">—</strong></div>
+                <div class="system-row"><span class="label">Маска аварій · десяткова</span><strong class="value" data-value="inc_alarms">—</strong></div>
                 <div class="system-row"><span class="label">Вік даних на загальному шлюзі</span><strong id="gateway-age" class="value">—</strong></div>
+                <div class="system-row"><span class="label">IP загального шлюзу</span><strong class="value" data-value="gateway_ip">—</strong></div>
+                <div class="system-row"><span class="label">Очікувана MAC ESP8266-mini</span><strong class="value" data-value="expected_mac">—</strong></div>
+                <div class="system-row"><span class="label">Час останнього отримання на шлюзі</span><strong class="value" data-value="last_seen">—</strong></div>
                 <div class="system-row"><span class="label">MAC загального шлюзу</span><strong id="bridge-mac" class="value">—</strong></div>
             </div>
         </section>
@@ -209,6 +263,12 @@
                 ? "—"
                 : formatDuration(seconds);
         }
+        if (element.dataset.format === "duration-ms") {
+            const milliseconds = Number(value);
+            return value === undefined || value === null || value === "" || !Number.isFinite(milliseconds)
+                ? "—"
+                : formatDuration(milliseconds / 1000);
+        }
         if (element.dataset.format === "hex") {
             const number = Number(value);
             return value === undefined || value === null || value === "" || !Number.isFinite(number)
@@ -231,7 +291,14 @@
         return Number.isFinite(number) && (number & (1 << bit)) !== 0;
     }
 
-    function setBoolean(id, value, trueLabel = "Так", falseLabel = "Ні") {
+    function setBoolean(
+        id,
+        value,
+        trueLabel = "Так",
+        falseLabel = "Ні",
+        activeTone = "good",
+        inactiveTone = "muted"
+    ) {
         const element = document.getElementById(id);
         if (typeof value !== "boolean" && value !== 0 && value !== 1) {
             element.textContent = "Немає даних";
@@ -240,20 +307,28 @@
         }
         const active = value === true || value === 1;
         element.textContent = active ? trueLabel : falseLabel;
-        element.className = `value ${active ? "good" : "muted"}`;
+        element.className = `value ${active ? activeTone : inactiveTone}`;
     }
 
-    function setFlag(id, mask, bit, trueLabel = "Активно", falseLabel = "Неактивно") {
+    function setFlag(
+        id,
+        mask,
+        bit,
+        trueLabel = "Активно",
+        falseLabel = "Неактивно",
+        activeTone = "good",
+        inactiveTone = "muted"
+    ) {
         if (mask === undefined || mask === null || mask === "") {
-            setBoolean(id, undefined);
+            setBoolean(id, undefined, trueLabel, falseLabel, activeTone, inactiveTone);
             return;
         }
         const number = Number(mask);
         if (!Number.isFinite(number)) {
-            setBoolean(id, undefined);
+            setBoolean(id, undefined, trueLabel, falseLabel, activeTone, inactiveTone);
             return;
         }
-        setBoolean(id, isSet(number, bit), trueLabel, falseLabel);
+        setBoolean(id, isSet(number, bit), trueLabel, falseLabel, activeTone, inactiveTone);
     }
 
     function resolveIncubator(payload) {
@@ -269,8 +344,11 @@
             ? innerGateway.data
             : {};
 
-        // The gateway's parsed object only knows the older B/C fields; keep source fields authoritative.
+        // Prefer normalized fields from the gateway while retaining any source-only values.
         const node = Object.assign({}, payload, rawData, innerData, gateway.parsed || {});
+        if (node.inc_mq135_raw === undefined || node.inc_mq135_raw === null) {
+            node.inc_mq135_raw = node.inc_co2_raw;
+        }
         return { gateway, node, bridge: payload };
     }
 
@@ -292,6 +370,9 @@
         document.getElementById("bridge-mac").textContent = bridge.bridge_mac || "—";
         document.getElementById("node-mac").textContent =
             `${gateway.slot.toUpperCase()} · ${gateway.observed_mac || node.mac || gateway.expected_mac || "MAC невідома"}`;
+        node.expected_mac = gateway.expected_mac || node.expected_mac;
+        node.gateway_ip = gateway.ip || node.gateway_ip;
+        node.last_seen = gateway.last_seen || node.last_seen;
         document.getElementById("received-at").textContent = receivedAt
             ? new Date(receivedAt).toLocaleString("uk-UA")
             : "—";
@@ -299,6 +380,28 @@
         document.querySelectorAll("[data-value]").forEach((element) => {
             element.textContent = formatDataValue(element, node[element.dataset.value]);
         });
+        const trayTemps = ["inc_tray1_temp", "inc_tray2_temp", "inc_tray3_temp"]
+            .map((key) => node[key])
+            .filter((value) => value !== undefined && value !== null && value !== "" &&
+                Number.isFinite(Number(value)) && Number(value) > -50)
+            .map(Number);
+        const trayDelta = document.getElementById("tray-delta");
+        if (trayTemps.length >= 2) {
+            const delta = Math.max(...trayTemps) - Math.min(...trayTemps);
+            trayDelta.textContent = `${delta.toFixed(2)} °C`;
+            trayDelta.className = `value ${delta > 0.4 ? "bad" : "good"}`;
+        } else {
+            trayDelta.textContent = "—";
+            trayDelta.className = "value muted";
+        }
+        const hasPacketStats = node.packets_ok !== undefined && node.packets_ok !== null &&
+            node.crc_errors !== undefined && node.crc_errors !== null;
+        const packetsOk = Number(node.packets_ok);
+        const crcErrors = Number(node.crc_errors);
+        document.getElementById("uart-stats").textContent =
+            hasPacketStats && Number.isFinite(packetsOk) && Number.isFinite(crcErrors)
+                ? `${packetsOk} / ${crcErrors}`
+                : "—";
         document.querySelectorAll("[data-relay]").forEach((element) => {
             const active = node[element.dataset.relay];
             if (typeof active !== "boolean" && active !== 0 && active !== 1) {
@@ -312,18 +415,22 @@
         });
 
         setBoolean("stm32-online", node.stm32_online, "На зв'язку", "Немає зв'язку");
+        setBoolean("bt-ok", node.bt_ok, "На зв'язку", "Немає зв'язку");
+        setBoolean("power-220v-off", node.power_220v_off, "Відключене", "У нормі", "bad", "good");
+        setBoolean("alarm-active", node.alarm_active, "Активна", "Неактивна");
+        setBoolean("alarm-triggered", node.alarm_triggered, "Тривога", "Норма", "bad", "good");
         setBoolean("am2120-online", node.am2120_ok, "Працює", "Помилка");
-        setBoolean("wifi-connected", node.wifi_connected, "Підключено", "Немає зв'язку");
-        setBoolean("render-connected", node.render_connected, "Підключено", "Немає зв'язку");
+        setBoolean("wifi-connected", node.wifi_connected, "Підключено", "Немає зв'язку", "good", "bad");
+        setBoolean("render-connected", node.render_connected, "Підключено", "Немає зв'язку", "good", "bad");
         setBoolean("mdns-ready", node.mdns_ready, "Готовий", "Не готовий");
         setBoolean("telegram-configured", node.telegram_configured, "Налаштовано", "Не налаштовано");
-        setFlag("water-ok", node.inc_sensors, 0, "У нормі", "Проблема");
+        setFlag("water-ok", node.inc_sensors, 0, "У нормі", "Проблема", "good", "bad");
         setFlag("vent-state", node.inc_sensors, 1, "Увімкнено", "Вимкнено");
         setFlag("turn-state", node.inc_sensors, 2, "Активний", "Неактивний");
-        setFlag("sensor-alarm", node.inc_alarms, 0, "Є помилка", "Немає");
-        setFlag("overheat-alarm", node.inc_alarms, 1, "Тривога", "Норма");
-        setFlag("underheat-alarm", node.inc_alarms, 2, "Тривога", "Норма");
-        setFlag("co2-alarm", node.inc_alarms, 3, "Перевищено", "Норма");
+        setFlag("sensor-alarm", node.inc_alarms, 0, "Є помилка", "Немає", "bad", "good");
+        setFlag("overheat-alarm", node.inc_alarms, 1, "Тривога", "Норма", "bad", "good");
+        setFlag("underheat-alarm", node.inc_alarms, 2, "Тривога", "Норма", "bad", "good");
+        setFlag("mq135-alarm", node.inc_alarms, 3, "Перевищено", "Норма", "bad", "good");
 
         const sensorMask = node.inc_sensors === undefined || node.inc_sensors === null || node.inc_sensors === ""
             ? NaN

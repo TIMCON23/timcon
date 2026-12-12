@@ -460,9 +460,11 @@ SENSOR_HISTORY_FIELDS = {
     "inc_tray1_temp": "C",
     "inc_tray2_temp": "C",
     "inc_tray3_temp": "C",
+    # Retained so older history queries remain available.
     "inc_egg_temp": "C",
     "inc_water_temp": "C",
     "inc_hum": "%",
+    "inc_mq135_raw": "ADC",
     "inc_co2_raw": "ADC",
     "inc_heater_pct": "%",
     "am2120_temp": "C",
@@ -484,6 +486,8 @@ def _store_sensor_history(db, device_id: str, received_at: datetime, payload: di
             mac = str(gateway.get("observed_mac") or gateway.get("expected_mac") or "").strip() or None
 
             for sensor_key, unit in SENSOR_HISTORY_FIELDS.items():
+                if sensor_key == "inc_co2_raw" and "inc_mq135_raw" in merged:
+                    continue
                 value = merged.get(sensor_key)
                 if isinstance(value, (int, float)) and math.isfinite(float(value)):
                     db.add(models.SensorReading(
@@ -498,6 +502,8 @@ def _store_sensor_history(db, device_id: str, received_at: datetime, payload: di
         return
 
     for sensor_key, unit in SENSOR_HISTORY_FIELDS.items():
+        if sensor_key == "inc_co2_raw" and "inc_mq135_raw" in payload:
+            continue
         value = payload.get(sensor_key)
         if isinstance(value, (int, float)) and math.isfinite(float(value)):
             db.add(models.SensorReading(
@@ -604,8 +610,13 @@ def get_telemetry_history(
 
     db = SessionLocal()
     try:
+        sensor_keys = (
+            ("inc_mq135_raw", "inc_co2_raw")
+            if sensor_key in ("inc_mq135_raw", "inc_co2_raw")
+            else (sensor_key,)
+        )
         query = db.query(models.SensorReading).filter(
-            models.SensorReading.sensor_key == sensor_key
+            models.SensorReading.sensor_key.in_(sensor_keys)
         )
         if slot:
             query = query.filter(models.SensorReading.slot == slot)
