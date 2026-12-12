@@ -102,7 +102,7 @@ async def read_root(request: Request): # Функція обробки запи�
 async def incubator_dashboard(request: Request):
     return templates.TemplateResponse(
         request=request,
-        name="dashboard_incudator.html",
+        name="dashboard_incubator.html",
         context={"request": request},
     )
 

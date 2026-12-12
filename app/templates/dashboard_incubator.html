@@ -122,11 +122,16 @@
             </div>
             <div class="metrics">
                 <article class="card"><span class="label">Температура повітря · Si7021</span><strong class="value" data-value="inc_air_temp" data-unit=" °C">—</strong></article>
+                <article class="card"><span class="label">Температура лотка №1</span><strong class="value" data-value="inc_tray1_temp" data-unit=" °C">—</strong></article>
+                <article class="card"><span class="label">Температура лотка №2</span><strong class="value" data-value="inc_tray2_temp" data-unit=" °C">—</strong></article>
+                <article class="card"><span class="label">Температура лотка №3</span><strong class="value" data-value="inc_tray3_temp" data-unit=" °C">—</strong></article>
                 <article class="card"><span class="label">Температура яйця · DS18B20 №0</span><strong class="value" data-value="inc_egg_temp" data-unit=" °C">—</strong></article>
                 <article class="card"><span class="label">Температура води · DS18B20 №1</span><strong class="value" data-value="inc_water_temp" data-unit=" °C">—</strong></article>
                 <article class="card"><span class="label">Відносна вологість · Si7021</span><strong class="value" data-value="inc_hum" data-unit=" %">—</strong></article>
                 <article class="card"><span class="label">CO₂ · сире значення АЦП</span><strong class="value" data-value="inc_co2_raw">—</strong></article>
                 <article class="card"><span class="label">Потужність нагрівача · PID</span><strong class="value" data-value="inc_heater_pct" data-unit=" %">—</strong></article>
+                <article class="card"><span class="label">Температура · AM2120</span><strong class="value" data-value="am2120_temp" data-unit=" °C">—</strong></article>
+                <article class="card"><span class="label">Вологість · AM2120</span><strong class="value" data-value="am2120_hum" data-unit=" %">—</strong></article>
             </div>
         </section>
 
@@ -151,6 +156,11 @@
             </div>
             <div class="system-grid">
                 <div class="system-row"><span class="label">Зв'язок STM32 ↔ ESP8266-mini</span><strong id="stm32-online" class="value">—</strong></div>
+                <div class="system-row"><span class="label">Датчик AM2120</span><strong id="am2120-online" class="value">—</strong></div>
+                <div class="system-row"><span class="label">Wi-Fi ESP8266-mini</span><strong id="wifi-connected" class="value">—</strong></div>
+                <div class="system-row"><span class="label">Зв'язок із Render</span><strong id="render-connected" class="value">—</strong></div>
+                <div class="system-row"><span class="label">mDNS</span><strong id="mdns-ready" class="value">—</strong></div>
+                <div class="system-row"><span class="label">Telegram налаштовано</span><strong id="telegram-configured" class="value">—</strong></div>
                 <div class="system-row"><span class="label">Вода в нормі</span><strong id="water-ok" class="value">—</strong></div>
                 <div class="system-row"><span class="label">Провітрювання</span><strong id="vent-state" class="value">—</strong></div>
                 <div class="system-row"><span class="label">Поворот яєць</span><strong id="turn-state" class="value">—</strong></div>
@@ -161,7 +171,17 @@
                 <div class="system-row"><span class="label">Маска станів датчиків</span><strong id="sensor-mask" class="value">—</strong></div>
                 <div class="system-row"><span class="label">Маска аварій</span><strong id="alarm-mask" class="value">—</strong></div>
                 <div class="system-row"><span class="label">RSSI ESP8266-mini</span><strong id="node-rssi" class="value">—</strong></div>
-                <div class="system-row"><span class="label">Час роботи STM32</span><strong id="stm32-uptime" class="value">—</strong></div>
+                <div class="system-row"><span class="label">Час роботи STM32</span><strong class="value" data-value="stm32_uptime_sec" data-format="duration">—</strong></div>
+                <div class="system-row"><span class="label">Локальне ім'я ESP8266-mini</span><strong class="value" data-value="local_hostname">—</strong></div>
+                <div class="system-row"><span class="label">Локальна IP-адреса</span><strong class="value" data-value="local_ip">—</strong></div>
+                <div class="system-row"><span class="label">HTTP-код Render</span><strong class="value" data-value="render_http_code">—</strong></div>
+                <div class="system-row"><span class="label">Помилка Telegram</span><strong class="value" data-value="telegram_last_error">—</strong></div>
+                <div class="system-row"><span class="label">Останній номер пакета</span><strong class="value" data-value="last_seq">—</strong></div>
+                <div class="system-row"><span class="label">Успішні пакети STM32</span><strong class="value" data-value="packets_ok">—</strong></div>
+                <div class="system-row"><span class="label">Помилки CRC</span><strong class="value" data-value="crc_errors">—</strong></div>
+                <div class="system-row"><span class="label">Маска реле</span><strong class="value" data-value="inc_relays" data-format="hex">—</strong></div>
+                <div class="system-row"><span class="label">Кількість датчиків</span><strong class="value" data-value="inc_sensors">—</strong></div>
+                <div class="system-row"><span class="label">Кількість аварій</span><strong class="value" data-value="inc_alarms">—</strong></div>
                 <div class="system-row"><span class="label">Вік даних на загальному шлюзі</span><strong id="gateway-age" class="value">—</strong></div>
                 <div class="system-row"><span class="label">MAC загального шлюзу</span><strong id="bridge-mac" class="value">—</strong></div>
             </div>
@@ -180,6 +200,22 @@
             return `${Number.isInteger(value) ? value : value.toFixed(1)}${unit}`;
         }
         return `${value}${unit}`;
+    }
+
+    function formatDataValue(element, value) {
+        if (element.dataset.format === "duration") {
+            const seconds = Number(value);
+            return value === undefined || value === null || value === "" || !Number.isFinite(seconds)
+                ? "—"
+                : formatDuration(seconds);
+        }
+        if (element.dataset.format === "hex") {
+            const number = Number(value);
+            return value === undefined || value === null || value === "" || !Number.isFinite(number)
+                ? "—"
+                : `0x${Math.trunc(number).toString(16).toUpperCase().padStart(2, "0")}`;
+        }
+        return formatValue(value, element.dataset.unit || "");
     }
 
     function formatDuration(seconds) {
@@ -234,7 +270,7 @@
             : {};
 
         // The gateway's parsed object only knows the older B/C fields; keep source fields authoritative.
-        const node = Object.assign({}, payload, gateway.parsed || {}, innerData, rawData);
+        const node = Object.assign({}, payload, rawData, innerData, gateway.parsed || {});
         return { gateway, node, bridge: payload };
     }
 
@@ -261,7 +297,7 @@
             : "—";
 
         document.querySelectorAll("[data-value]").forEach((element) => {
-            element.textContent = formatValue(node[element.dataset.value], element.dataset.unit || "");
+            element.textContent = formatDataValue(element, node[element.dataset.value]);
         });
         document.querySelectorAll("[data-relay]").forEach((element) => {
             const active = node[element.dataset.relay];
@@ -276,6 +312,11 @@
         });
 
         setBoolean("stm32-online", node.stm32_online, "На зв'язку", "Немає зв'язку");
+        setBoolean("am2120-online", node.am2120_ok, "Працює", "Помилка");
+        setBoolean("wifi-connected", node.wifi_connected, "Підключено", "Немає зв'язку");
+        setBoolean("render-connected", node.render_connected, "Підключено", "Немає зв'язку");
+        setBoolean("mdns-ready", node.mdns_ready, "Готовий", "Не готовий");
+        setBoolean("telegram-configured", node.telegram_configured, "Налаштовано", "Не налаштовано");
         setFlag("water-ok", node.inc_sensors, 0, "У нормі", "Проблема");
         setFlag("vent-state", node.inc_sensors, 1, "Увімкнено", "Вимкнено");
         setFlag("turn-state", node.inc_sensors, 2, "Активний", "Неактивний");
@@ -298,11 +339,6 @@
             node.rssi !== undefined && node.rssi !== null && Number.isFinite(Number(node.rssi))
                 ? `${node.rssi} dBm`
                 : "—";
-        document.getElementById("stm32-uptime").textContent =
-            node.stm32_uptime_sec !== undefined && node.stm32_uptime_sec !== null
-                ? formatDuration(Number(node.stm32_uptime_sec))
-                : "—";
-
         const ageMs = gateway.age_ms === undefined || gateway.age_ms === null || gateway.age_ms === ""
             ? NaN
             : Number(gateway.age_ms);

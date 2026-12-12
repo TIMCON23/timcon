@@ -22,6 +22,7 @@ os.environ["MQTT_PORT"] = "1"
 
 from app.main import (
     GatewayCommandRequest,
+    incubator_dashboard,
     get_latest_telemetry,
     health_check,
     mqtt_handler,
@@ -31,6 +32,7 @@ from app.main import (
     settings,
 )
 from app.db.database import ensure_gateway_command_payload_column
+from starlette.requests import Request
 
 
 def tearDownModule():
@@ -41,6 +43,27 @@ def tearDownModule():
 
 
 class TelemetryWithoutMQTTTests(unittest.TestCase):
+    def test_incubator_route_renders_renamed_template(self):
+        async def render_page():
+            scope = {
+                "type": "http",
+                "asgi": {"version": "3.0"},
+                "http_version": "1.1",
+                "method": "GET",
+                "scheme": "http",
+                "path": "/incubator",
+                "raw_path": b"/incubator",
+                "query_string": b"",
+                "headers": [],
+                "server": ("testserver", 80),
+                "client": ("testclient", 123),
+            }
+            return await incubator_dashboard(Request(scope))
+
+        response = asyncio.run(render_page())
+        self.assertEqual(response.template.name, "dashboard_incubator.html")
+        self.assertIn(b"inc_tray1_temp", response.body)
+
     def test_gateway_incubator_readings_are_stored_in_history(self):
         payload = {
             "bridge": "TIMCON-ESP8266-GW",

@@ -448,6 +448,10 @@
             btn.textContent = gw.slot.toUpperCase();
             btn.title = `${gw.observed_mac || gw.expected_mac || gw.slot} · ${gw.has_data ? (gw.last_seen || "Активний") : "Очікує даних"}`;
             btn.onclick = () => {
+                if (gw.slot === "gw2") {
+                    window.location.href = "/incubator";
+                    return;
+                }
                 selectedSlot = gw.slot;
                 render(latestPayload, latestReceivedAt);
             };
