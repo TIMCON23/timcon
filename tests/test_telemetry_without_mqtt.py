@@ -41,6 +41,56 @@ def tearDownModule():
 
 
 class TelemetryWithoutMQTTTests(unittest.TestCase):
+    def test_gateway_incubator_readings_are_stored_in_history(self):
+        payload = {
+            "bridge": "TIMCON-ESP8266-GW",
+            "bridge_mac": "AA:BB:CC:DD:EE:40",
+            "gateways": [{
+                "slot": "gw2",
+                "has_data": True,
+                "observed_mac": "AA:BB:CC:DD:EE:42",
+                "parsed": {
+                    "inc_air_temp": 37.6,
+                    "inc_tray1_temp": 37.4,
+                    "inc_egg_temp": 36.9,
+                    "inc_hum": 52.0,
+                    "inc_co2_raw": 1234,
+                    "inc_heater_pct": 35,
+                },
+                "data": {
+                    "stm32_online": True,
+                    "inc_water_temp": 28.5,
+                    "am2120_temp": 37.5,
+                    "am2120_hum": 51.5,
+                },
+            }],
+        }
+
+        asyncio.run(receive_telemetry(
+            payload,
+            authorization=f"Bearer {_telemetry_key}",
+        ))
+
+        for sensor_key, expected_value, expected_unit in (
+            ("inc_air_temp", 37.6, "C"),
+            ("inc_tray1_temp", 37.4, "C"),
+            ("inc_egg_temp", 36.9, "C"),
+            ("inc_hum", 52.0, "%"),
+            ("inc_co2_raw", 1234.0, "ADC"),
+            ("inc_heater_pct", 35.0, "%"),
+            ("inc_water_temp", 28.5, "C"),
+            ("am2120_temp", 37.5, "C"),
+            ("am2120_hum", 51.5, "%"),
+        ):
+            history = get_telemetry_history(
+                sensor_key=sensor_key,
+                slot="gw2",
+                bridge_id="AA:BB:CC:DD:EE:40",
+            )
+            self.assertEqual(len(history), 1, sensor_key)
+            self.assertEqual(history[0]["value"], expected_value, sensor_key)
+            self.assertEqual(history[0]["unit"], expected_unit, sensor_key)
+
     def test_gateway_sensor_history_is_queryable(self):
         payload = {
             "bridge": "TIMCON-ESP8266-GW",

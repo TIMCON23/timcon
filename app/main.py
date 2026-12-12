@@ -98,6 +98,14 @@ async def read_root(request: Request): # Функція обробки запи�
         context={"request": request},
     )
 
+@app.get("/incubator", response_class=HTMLResponse)
+async def incubator_dashboard(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="dashboard_incudator.html",
+        context={"request": request},
+    )
+
 @app.get("/health") # Маршрут для перевірки стану працездатності сервера
 def health_check(): # Проста функція перевірки
     mqtt_connected = mqtt_handler.client.is_connected()
@@ -448,6 +456,17 @@ SENSOR_HISTORY_FIELDS = {
     "c_co2": "ppm",
     "c_smoke": "ppm",
     "c_light": "lux",
+    "inc_air_temp": "C",
+    "inc_tray1_temp": "C",
+    "inc_tray2_temp": "C",
+    "inc_tray3_temp": "C",
+    "inc_egg_temp": "C",
+    "inc_water_temp": "C",
+    "inc_hum": "%",
+    "inc_co2_raw": "ADC",
+    "inc_heater_pct": "%",
+    "am2120_temp": "C",
+    "am2120_hum": "%",
 }
 
 

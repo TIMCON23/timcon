@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#080d18">
+    <title>TIMCON | Інкубатор GW-2</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --page: #080d18;
+            --panel: #111a2b;
+            --panel-alt: #0c1423;
+            --border: #22314a;
+            --text: #edf4ff;
+            --muted: #91a1bb;
+            --accent: #55d6be;
+            --green: #67df9a;
+            --yellow: #f3c969;
+            --red: #ff7d83;
+        }
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: radial-gradient(ellipse at 10% 0%, #142544 0, transparent 38%), var(--page);
+            color: var(--text);
+            font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        }
+        .shell { max-width: 1160px; margin: auto; padding: 26px 20px 42px; }
+        .topbar, .topbar-actions, .panel-head, .status-line {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+        }
+        .topbar { margin-bottom: 20px; }
+        h1 { margin: 0; font-size: clamp(22px, 4vw, 30px); }
+        h2 { margin: 0; font-size: 18px; }
+        .subtitle, .note { color: var(--muted); font-size: 13px; }
+        .subtitle { margin: 3px 0 0; }
+        .nav-btn {
+            display: inline-flex; padding: 8px 13px; border: 1px solid rgba(85,214,190,.4);
+            border-radius: 999px; background: rgba(85,214,190,.1); color: var(--accent);
+            font-size: 13px; font-weight: 600; text-decoration: none;
+        }
+        .nav-btn:hover { background: rgba(85,214,190,.2); }
+        .overview, .metrics, .relay-grid, .system-grid {
+            display: grid; gap: 12px;
+        }
+        .overview { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 16px; }
+        .metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .relay-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .system-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .card, .panel {
+            min-width: 0; border: 1px solid var(--border); border-radius: 16px;
+            background: linear-gradient(150deg, rgba(20,32,52,.96), rgba(13,21,36,.96));
+            box-shadow: 0 12px 35px rgba(0,0,0,.16);
+        }
+        .card { padding: 14px 16px; }
+        .panel { padding: 18px; margin-bottom: 16px; }
+        .label { display: block; color: var(--muted); font-size: 12px; }
+        .value { display: block; margin-top: 5px; font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+        .overview .value { font-size: 15px; }
+        .panel-head { margin-bottom: 14px; }
+        .note { margin: 3px 0 0; }
+        .relay .value, .system-row .value { font-size: 15px; }
+        .good { color: var(--green); }
+        .warn { color: var(--yellow); }
+        .bad { color: var(--red); }
+        .muted { color: var(--muted); }
+        .system-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            padding: 10px 12px; border: 1px solid #1e2d45; border-radius: 11px;
+            background: var(--panel-alt);
+        }
+        .system-row .label { font-size: 13px; }
+        .empty {
+            padding: 18px; margin-bottom: 16px; border: 1px dashed #354661;
+            border-radius: 14px; color: var(--muted); text-align: center;
+        }
+        .footnote { color: var(--muted); font-size: 12px; }
+        footer { margin-top: 20px; color: var(--muted); font-size: 12px; }
+        @media (max-width: 800px) {
+            .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .metrics, .relay-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 520px) {
+            .shell { padding: 18px 13px 30px; }
+            .metrics, .relay-grid, .system-grid { grid-template-columns: 1fr; }
+            .panel { padding: 14px; }
+        }
+    </style>
+</head>
+<body>
+<main class="shell">
+    <header class="topbar">
+        <div>
+            <h1>TIMCON <span style="color:var(--accent)">/</span> Інкубатор GW‑2</h1>
+            <p class="subtitle">Телеметрія STM32 через ESP8266-mini та загальний шлюз</p>
+        </div>
+        <nav class="topbar-actions" aria-label="Навігація">
+            <a class="nav-btn" href="/">Загальна панель</a>
+            <a class="nav-btn" href="/register">Кабінет</a>
+        </nav>
+    </header>
+
+    <section class="overview" aria-label="З'єднання та шлюз">
+        <article class="card"><span class="label">Загальний шлюз</span><strong id="bridge-name" class="value">—</strong></article>
+        <article class="card"><span class="label">Слот / MAC ESP8266-mini</span><strong id="node-mac" class="value">—</strong></article>
+        <article class="card"><span class="label">Останній пакет у хмарі</span><strong id="received-at" class="value">—</strong></article>
+        <article class="card"><span class="label">Стан WebSocket</span><strong id="websocket-status" class="value">Підключення…</strong></article>
+    </section>
+
+    <section id="no-data" class="empty" role="status" hidden>
+        У хмарі ще немає даних слота GW‑2. Перевірте локальне з'єднання ESP8266-mini із загальним шлюзом.
+    </section>
+
+    <section id="incubator-dashboard" hidden>
+        <section class="panel" aria-labelledby="sensor-title">
+            <div class="panel-head">
+                <div><h2 id="sensor-title">Показники інкубатора</h2><p class="note">Значення з пакета ESP8266-mini</p></div>
+                <span id="gateway-status" class="note">—</span>
+            </div>
+            <div class="metrics">
+                <article class="card"><span class="label">Температура повітря · Si7021</span><strong class="value" data-value="inc_air_temp" data-unit=" °C">—</strong></article>
+                <article class="card"><span class="label">Температура яйця · DS18B20 №0</span><strong class="value" data-value="inc_egg_temp" data-unit=" °C">—</strong></article>
+                <article class="card"><span class="label">Температура води · DS18B20 №1</span><strong class="value" data-value="inc_water_temp" data-unit=" °C">—</strong></article>
+                <article class="card"><span class="label">Відносна вологість · Si7021</span><strong class="value" data-value="inc_hum" data-unit=" %">—</strong></article>
+                <article class="card"><span class="label">CO₂ · сире значення АЦП</span><strong class="value" data-value="inc_co2_raw">—</strong></article>
+                <article class="card"><span class="label">Потужність нагрівача · PID</span><strong class="value" data-value="inc_heater_pct" data-unit=" %">—</strong></article>
+            </div>
+        </section>
+
+        <section class="panel" aria-labelledby="relay-title">
+            <div class="panel-head">
+                <div><h2 id="relay-title">Релейні виходи інкубатора</h2><p class="note">Стани з бітової маски реле STM32</p></div>
+            </div>
+            <div class="relay-grid">
+                <article class="card relay"><span class="label">Реле R1</span><strong class="value" data-relay="r1">—</strong></article>
+                <article class="card relay"><span class="label">Реле R2</span><strong class="value" data-relay="r2">—</strong></article>
+                <article class="card relay"><span class="label">Реле R3</span><strong class="value" data-relay="r3">—</strong></article>
+                <article class="card relay"><span class="label">Реле R4</span><strong class="value" data-relay="r4">—</strong></article>
+                <article class="card relay"><span class="label">Реле R5</span><strong class="value" data-relay="r5">—</strong></article>
+                <article class="card relay"><span class="label">Реле R6</span><strong class="value" data-relay="r6">—</strong></article>
+            </div>
+            <p class="footnote">У прошивці передається лише нумерація R1–R6; призначення кожного реле залежить від підключення на платі.</p>
+        </section>
+
+        <section class="panel" aria-labelledby="state-title">
+            <div class="panel-head">
+                <div><h2 id="state-title">Стан інкубатора та зв'язку</h2><p class="note">Прапорці з телеметрії STM32</p></div>
+            </div>
+            <div class="system-grid">
+                <div class="system-row"><span class="label">Зв'язок STM32 ↔ ESP8266-mini</span><strong id="stm32-online" class="value">—</strong></div>
+                <div class="system-row"><span class="label">Вода в нормі</span><strong id="water-ok" class="value">—</strong></div>
+                <div class="system-row"><span class="label">Провітрювання</span><strong id="vent-state" class="value">—</strong></div>
+                <div class="system-row"><span class="label">Поворот яєць</span><strong id="turn-state" class="value">—</strong></div>
+                <div class="system-row"><span class="label">Помилка датчика</span><strong id="sensor-alarm" class="value">—</strong></div>
+                <div class="system-row"><span class="label">Перегрів</span><strong id="overheat-alarm" class="value">—</strong></div>
+                <div class="system-row"><span class="label">Недогрів</span><strong id="underheat-alarm" class="value">—</strong></div>
+                <div class="system-row"><span class="label">Перевищення CO₂</span><strong id="co2-alarm" class="value">—</strong></div>
+                <div class="system-row"><span class="label">Маска станів датчиків</span><strong id="sensor-mask" class="value">—</strong></div>
+                <div class="system-row"><span class="label">Маска аварій</span><strong id="alarm-mask" class="value">—</strong></div>
+                <div class="system-row"><span class="label">RSSI ESP8266-mini</span><strong id="node-rssi" class="value">—</strong></div>
+                <div class="system-row"><span class="label">Час роботи STM32</span><strong id="stm32-uptime" class="value">—</strong></div>
+                <div class="system-row"><span class="label">Вік даних на загальному шлюзі</span><strong id="gateway-age" class="value">—</strong></div>
+                <div class="system-row"><span class="label">MAC загального шлюзу</span><strong id="bridge-mac" class="value">—</strong></div>
+            </div>
+        </section>
+    </section>
+    <footer>TIMCON · Інкубатор · Дані надходять через слот gw2 загального шлюзу ESP8266</footer>
+</main>
+<script>
+    const dashboard = document.getElementById("incubator-dashboard");
+    const noData = document.getElementById("no-data");
+    let latestReceivedAt = null;
+
+    function formatValue(value, unit = "") {
+        if (value === undefined || value === null || value === "") return "—";
+        if (typeof value === "number") {
+            return `${Number.isInteger(value) ? value : value.toFixed(1)}${unit}`;
+        }
+        return `${value}${unit}`;
+    }
+
+    function formatDuration(seconds) {
+        if (!Number.isFinite(seconds) || seconds < 0) return "—";
+        const total = Math.floor(seconds);
+        const hours = Math.floor(total / 3600);
+        const minutes = Math.floor((total % 3600) / 60);
+        return `${hours} год ${minutes} хв`;
+    }
+
+    function isSet(value, bit) {
+        const number = Number(value);
+        return Number.isFinite(number) && (number & (1 << bit)) !== 0;
+    }
+
+    function setBoolean(id, value, trueLabel = "Так", falseLabel = "Ні") {
+        const element = document.getElementById(id);
+        if (typeof value !== "boolean" && value !== 0 && value !== 1) {
+            element.textContent = "Немає даних";
+            element.className = "value muted";
+            return;
+        }
+        const active = value === true || value === 1;
+        element.textContent = active ? trueLabel : falseLabel;
+        element.className = `value ${active ? "good" : "muted"}`;
+    }
+
+    function setFlag(id, mask, bit, trueLabel = "Активно", falseLabel = "Неактивно") {
+        if (mask === undefined || mask === null || mask === "") {
+            setBoolean(id, undefined);
+            return;
+        }
+        const number = Number(mask);
+        if (!Number.isFinite(number)) {
+            setBoolean(id, undefined);
+            return;
+        }
+        setBoolean(id, isSet(number, bit), trueLabel, falseLabel);
+    }
+
+    function resolveIncubator(payload) {
+        if (!payload || !Array.isArray(payload.gateways)) return null;
+        const gateway = payload.gateways.find((item) => item && item.slot === "gw2");
+        if (!gateway) return null;
+
+        const rawData = gateway.data && typeof gateway.data === "object" ? gateway.data : {};
+        const innerGateway = Array.isArray(rawData.gateways)
+            ? rawData.gateways.find((item) => item && item.slot === "gw2")
+            : null;
+        const innerData = innerGateway && innerGateway.data && typeof innerGateway.data === "object"
+            ? innerGateway.data
+            : {};
+
+        // The gateway's parsed object only knows the older B/C fields; keep source fields authoritative.
+        const node = Object.assign({}, payload, gateway.parsed || {}, innerData, rawData);
+        return { gateway, node, bridge: payload };
+    }
+
+    function render(payload, receivedAt) {
+        latestReceivedAt = receivedAt || null;
+        const view = resolveIncubator(payload);
+        if (!view) {
+            dashboard.hidden = true;
+            noData.hidden = false;
+            document.getElementById("gateway-status").textContent = "Шлюз GW‑2 ще не передавав пакет";
+            return;
+        }
+
+        noData.hidden = true;
+        dashboard.hidden = false;
+        const { gateway, node, bridge } = view;
+
+        document.getElementById("bridge-name").textContent = bridge.bridge || "TIMCON-ESP8266-GW";
+        document.getElementById("bridge-mac").textContent = bridge.bridge_mac || "—";
+        document.getElementById("node-mac").textContent =
+            `${gateway.slot.toUpperCase()} · ${gateway.observed_mac || node.mac || gateway.expected_mac || "MAC невідома"}`;
+        document.getElementById("received-at").textContent = receivedAt
+            ? new Date(receivedAt).toLocaleString("uk-UA")
+            : "—";
+
+        document.querySelectorAll("[data-value]").forEach((element) => {
+            element.textContent = formatValue(node[element.dataset.value], element.dataset.unit || "");
+        });
+        document.querySelectorAll("[data-relay]").forEach((element) => {
+            const active = node[element.dataset.relay];
+            if (typeof active !== "boolean" && active !== 0 && active !== 1) {
+                element.textContent = "Немає даних";
+                element.className = "value muted";
+            } else {
+                const on = active === true || active === 1;
+                element.textContent = on ? "Увімкнено" : "Вимкнено";
+                element.className = `value ${on ? "good" : "muted"}`;
+            }
+        });
+
+        setBoolean("stm32-online", node.stm32_online, "На зв'язку", "Немає зв'язку");
+        setFlag("water-ok", node.inc_sensors, 0, "У нормі", "Проблема");
+        setFlag("vent-state", node.inc_sensors, 1, "Увімкнено", "Вимкнено");
+        setFlag("turn-state", node.inc_sensors, 2, "Активний", "Неактивний");
+        setFlag("sensor-alarm", node.inc_alarms, 0, "Є помилка", "Немає");
+        setFlag("overheat-alarm", node.inc_alarms, 1, "Тривога", "Норма");
+        setFlag("underheat-alarm", node.inc_alarms, 2, "Тривога", "Норма");
+        setFlag("co2-alarm", node.inc_alarms, 3, "Перевищено", "Норма");
+
+        const sensorMask = node.inc_sensors === undefined || node.inc_sensors === null || node.inc_sensors === ""
+            ? NaN
+            : Number(node.inc_sensors);
+        document.getElementById("sensor-mask").textContent =
+            Number.isFinite(sensorMask) ? `0x${sensorMask.toString(16).toUpperCase().padStart(2, "0")}` : "—";
+        const alarmMask = node.inc_alarms === undefined || node.inc_alarms === null || node.inc_alarms === ""
+            ? NaN
+            : Number(node.inc_alarms);
+        document.getElementById("alarm-mask").textContent =
+            Number.isFinite(alarmMask) ? `0x${alarmMask.toString(16).toUpperCase().padStart(2, "0")}` : "—";
+        document.getElementById("node-rssi").textContent =
+            node.rssi !== undefined && node.rssi !== null && Number.isFinite(Number(node.rssi))
+                ? `${node.rssi} dBm`
+                : "—";
+        document.getElementById("stm32-uptime").textContent =
+            node.stm32_uptime_sec !== undefined && node.stm32_uptime_sec !== null
+                ? formatDuration(Number(node.stm32_uptime_sec))
+                : "—";
+
+        const ageMs = gateway.age_ms === undefined || gateway.age_ms === null || gateway.age_ms === ""
+            ? NaN
+            : Number(gateway.age_ms);
+        document.getElementById("gateway-age").textContent =
+            Number.isFinite(ageMs) ? `${Math.floor(ageMs / 1000)} с` : "—";
+        const cloudAgeMs = latestReceivedAt ? Date.now() - new Date(latestReceivedAt).getTime() : Infinity;
+        const gatewayOnline = gateway.has_data && (
+            Number.isFinite(ageMs) ? ageMs < 45000 : cloudAgeMs < 90000
+        );
+        const status = document.getElementById("gateway-status");
+        status.textContent = gatewayOnline ? "ESP8266-mini: дані свіжі" : "ESP8266-mini: дані застарілі";
+        status.className = `note ${gatewayOnline ? "good" : "warn"}`;
+    }
+
+    async function fetchLatest() {
+        try {
+            const response = await fetch("/api/v1/telemetry/latest", { cache: "no-store" });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const result = await response.json();
+            render(result.data, result.received_at);
+        } catch (error) {
+            document.getElementById("websocket-status").textContent = "Немає з'єднання";
+            console.error("Не вдалося завантажити телеметрію інкубатора:", error);
+        }
+    }
+
+    function connectLive() {
+        const scheme = location.protocol === "https:" ? "wss:" : "ws:";
+        const socket = new WebSocket(`${scheme}//${location.host}/ws/live`);
+        socket.onopen = () => {
+            document.getElementById("websocket-status").textContent = "Активне";
+        };
+        socket.onmessage = (event) => {
+            try {
+                const message = JSON.parse(event.data);
+                if (message.type === "telemetry") render(message.data, message.received_at);
+            } catch (error) {
+                console.error("Некоректне повідомлення WebSocket:", error);
+            }
+        };
+        socket.onclose = () => {
+            document.getElementById("websocket-status").textContent = "Перепідключення…";
+            setTimeout(connectLive, 4000);
+        };
+        socket.onerror = () => socket.close();
+        const keepAlive = setInterval(() => {
+            if (socket.readyState === WebSocket.OPEN) socket.send("ping");
+            else clearInterval(keepAlive);
+        }, 25000);
+    }
+
+    fetchLatest();
+    connectLive();
+    setInterval(fetchLatest, 60000);
+</script>
+</body>
+</html>
