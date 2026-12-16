@@ -127,6 +127,20 @@ python admin.py
 python hurst_early_indicator_corrected.py
 ```
 
+### Канонічний data pipeline
+
+Новий офлайн-pipeline реалізує імпорт і валідацію датасетів через єдиний контракт:
+
+```bash
+python -m data_pipeline.cli list
+python -m data_pipeline.cli inspect --dataset timcon_csv --source data.csv
+python -m data_pipeline.cli import --dataset timcon_csv --source data.csv --out data/interim/timcon
+python -m data_pipeline.cli validate --dataset timcon_csv --path data/interim/timcon
+python -m benchmark_experiments.run_experiment --config configs/experiments/threew_unsupervised.yaml
+```
+
+Підтримуються адаптери `timcon_txt`, `timcon_csv`, `threew_v2`, `pronto`, `uci322`, `uci487`, `uci270` та `generic_csv`. Результати експериментів зберігаються в `runs/`; сирі та проміжні дані не комітяться. Неверифікований канал `GAZ Mehtan` зберігається як `gas_sensor_reading`/невідомий аналіт, а не автоматично як CO₂ або метан.
+
 ---
 
 ## API та інтерфейси

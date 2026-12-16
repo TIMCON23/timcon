@@ -1,0 +1,6 @@
+dataset_id: uci270
+adapter: uci270
+version: "uci-repository-snapshot"
+license: "UCI page: research-only; no commercial use"
+n_aggregated_features: 128
+n_batches: 10

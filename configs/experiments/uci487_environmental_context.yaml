@@ -1,0 +1,10 @@
+experiment_id: uci487_context_v1
+dataset:
+  id: uci487
+  source_dir: data/raw/uci487
+features:
+  sensor_only: false
+  sensor_plus_environment: true
+split:
+  strategy: leave_one_day_out
+  group_column: instance_id

@@ -46,6 +46,26 @@ def ensure_gateway_command_payload_column(bind: Engine = engine) -> None:
             )
 
 
+def ensure_sensor_reading_timestamp_columns(bind: Engine = engine) -> None:
+    inspector = inspect(bind)
+    if "sensor_readings" not in inspector.get_table_names():
+        return
+    columns = {column["name"] for column in inspector.get_columns("sensor_readings")}
+    with bind.begin() as connection:
+        if "received_at" not in columns:
+            connection.execute(
+                text("ALTER TABLE sensor_readings ADD COLUMN received_at DATETIME")
+            )
+        if "source_timestamp" not in columns:
+            connection.execute(
+                text("ALTER TABLE sensor_readings ADD COLUMN source_timestamp DATETIME")
+            )
+        if "timestamp_quality" not in columns:
+            connection.execute(
+                text("ALTER TABLE sensor_readings ADD COLUMN timestamp_quality VARCHAR(32)")
+            )
+
+
 def get_db():
     db = SessionLocal()
     try:

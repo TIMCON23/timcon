@@ -1,0 +1,10 @@
+experiment_id: uci322_sensor_array_v1
+dataset:
+  id: uci322
+  source_dir: data/raw/uci322
+features:
+  sensor_channels: [sensor_01, sensor_02, sensor_03, sensor_04, sensor_05, sensor_06, sensor_07, sensor_08, sensor_09, sensor_10, sensor_11, sensor_12, sensor_13, sensor_14, sensor_15, sensor_16]
+  exclude_context: true
+split:
+  strategy: file_and_chronological_blocks
+  prevent_window_overlap: true

@@ -1,0 +1,23 @@
+channels:
+  ambient_temperature:
+    quantity: temperature
+    canonical_unit: degC
+    aliases: [Temperature, temp, b_temp, c_temp]
+  relative_humidity:
+    quantity: relative_humidity
+    canonical_unit: percent
+    aliases: [Humidity, hum, b_hum, c_hum]
+  barometric_pressure:
+    quantity: pressure
+    canonical_unit: hPa
+    aliases: [Pressure, pres, c_pres]
+  relay_temperature:
+    quantity: temperature
+    canonical_unit: degC
+    aliases: [Relay_Temperature, Temp Rele6]
+  gas_sensor_reading:
+    quantity: gas_sensor_response
+    canonical_unit: source_reported
+    aliases: ["GAZ Mehtan", CO2_ppm, b_gaz, c_co2]
+    analyte: unknown
+    semantic_verified: false

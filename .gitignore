@@ -25,3 +25,10 @@ install.cmd
 # Усі Markdown-файли, окрім головного README.md для репозиторію
 *.md
 !README.md
+!TIMCON_DATA_PIPELINE_IMPLEMENTATION_SPEC.md
+
+# Оригінальні та проміжні дані пайплайну
+data/raw/
+data/interim/
+data/processed/
+runs/

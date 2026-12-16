@@ -3,7 +3,12 @@ from fastapi.staticfiles import StaticFiles # Імпорт для роботи �
 from sqlalchemy import or_
 from app.core.config import get_settings # Функція отримання налаштувань проекту
 from app.db import models # Імпорт моделей бази даних
-from app.db.database import engine, SessionLocal, ensure_gateway_command_payload_column # Об'єкти роботи з базою даних
+from app.db.database import (
+    engine,
+    SessionLocal,
+    ensure_gateway_command_payload_column,
+    ensure_sensor_reading_timestamp_columns,
+) # Об'єкти роботи з базою даних
 from app.mqtt_client import mqtt_handler # Наш обробник MQTT повідомлень
 import contextlib # Модуль для створення асинхронних менеджерів контексту
 from pydantic import BaseModel, Field # Клас для створення схем валідації вхідних даних
@@ -42,6 +47,7 @@ settings = get_settings() # Ініціалізуємо змінні налашт
 # Створення таблиць у базі даних при старті сервера, якщо вони не існують
 models.Base.metadata.create_all(bind=engine) #
 ensure_gateway_command_payload_column()
+ensure_sensor_reading_timestamp_columns()
 
 import logging # Бібліотека для ведення логів роботи сервера
 import sys # Системний модуль для виводу у стандартний потік
@@ -472,6 +478,21 @@ SENSOR_HISTORY_FIELDS = {
 }
 
 
+def _parse_source_timestamp(payload: dict[str, Any]) -> datetime | None:
+    for key in ("source_timestamp", "timestamp", "sent_at", "last_seen"):
+        value = payload.get(key)
+        if not isinstance(value, str) or not value.strip():
+            continue
+        try:
+            parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+            if parsed.tzinfo is not None:
+                parsed = parsed.astimezone(timezone.utc).replace(tzinfo=None)
+            return parsed
+        except (TypeError, ValueError):
+            continue
+    return None
+
+
 def _store_sensor_history(db, device_id: str, received_at: datetime, payload: dict[str, Any]) -> None:
     gateways = payload.get("gateways")
 
@@ -484,6 +505,12 @@ def _store_sensor_history(db, device_id: str, received_at: datetime, payload: di
             merged.update(gateway.get("parsed") or {})
             slot = str(gateway.get("slot") or "").strip() or None
             mac = str(gateway.get("observed_mac") or gateway.get("expected_mac") or "").strip() or None
+            source_payload = dict(payload)
+            source_payload.update(gateway)
+            source_payload.update(gateway.get("data") or {})
+            source_timestamp = _parse_source_timestamp(source_payload)
+            timestamp_quality = "source" if source_timestamp is not None else "received_only"
+            measurement_timestamp = source_timestamp or received_at
 
             for sensor_key, unit in SENSOR_HISTORY_FIELDS.items():
                 if sensor_key == "inc_co2_raw" and "inc_mq135_raw" in merged:
@@ -491,7 +518,10 @@ def _store_sensor_history(db, device_id: str, received_at: datetime, payload: di
                 value = merged.get(sensor_key)
                 if isinstance(value, (int, float)) and math.isfinite(float(value)):
                     db.add(models.SensorReading(
-                        timestamp=received_at,
+                        timestamp=measurement_timestamp,
+                        received_at=received_at,
+                        source_timestamp=source_timestamp,
+                        timestamp_quality=timestamp_quality,
                         bridge_id=device_id,
                         slot=slot,
                         mac=mac,
@@ -506,8 +536,14 @@ def _store_sensor_history(db, device_id: str, received_at: datetime, payload: di
             continue
         value = payload.get(sensor_key)
         if isinstance(value, (int, float)) and math.isfinite(float(value)):
+            source_timestamp = _parse_source_timestamp(payload)
+            timestamp_quality = "source" if source_timestamp is not None else "received_only"
+            measurement_timestamp = source_timestamp or received_at
             db.add(models.SensorReading(
-                timestamp=received_at,
+                timestamp=measurement_timestamp,
+                received_at=received_at,
+                source_timestamp=source_timestamp,
+                timestamp_quality=timestamp_quality,
                 bridge_id=device_id,
                 slot="default",
                 mac=str(payload.get("mac") or "").strip() or None,

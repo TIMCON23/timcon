@@ -1,0 +1,6 @@
+-r requirements.txt
+pyarrow>=15
+PyYAML>=6
+scipy>=1.11
+matplotlib>=3.8
+ucimlrepo>=0.0.7

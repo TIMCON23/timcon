@@ -1,0 +1,7 @@
+experiment_id: uci270_batch_drift_v1
+dataset:
+  id: uci270
+  source_dir: data/raw/uci270
+split:
+  strategy: chronological_by_batch
+  group_column: time_batch_id

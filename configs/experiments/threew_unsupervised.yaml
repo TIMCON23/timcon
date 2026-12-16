@@ -1,0 +1,32 @@
+experiment_id: threew_if_ae_temporal_v1
+dataset:
+  id: threew_v2
+  source_dir: data/raw/threew_v2
+  source_kind_filter: [real]
+  instances: all
+split:
+  strategy: leave_entity_out
+  group_column: entity_id
+  chronological_within_group: true
+  train_fraction: 0.60
+  validation_fraction: 0.20
+  test_fraction: 0.20
+  random_seed: 42
+preprocessing:
+  imputation: preserve_nan_then_train_fitted
+  scaler: robust
+  fit_only_on_train: true
+algorithms:
+  - name: isolation_forest
+    params: {n_estimators: 300, contamination: auto, random_state: 42}
+  - name: robust_3sigma
+    params: {window: 60, k: 3.0}
+threshold:
+  method: validation_quantile
+  quantile: 0.995
+metrics: [roc_auc, pr_auc, precision, recall, f1, event_recall, detection_delay, false_alarms_per_hour]
+output:
+  root: runs
+  save_predictions: true
+  save_figures: true
+  save_report_md: true

@@ -1,0 +1,8 @@
+dataset_id: timcon
+adapter: timcon_csv
+version: "legacy_csv_snapshot"
+source_dir: data/raw/timcon
+license: "project-owned"
+missing_policy:
+  preserve_mask: true
+  never_fill_with_zero: true

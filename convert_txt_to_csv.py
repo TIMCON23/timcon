@@ -84,7 +84,7 @@ class TextToCSVConverter:
                 if "GAZ Mehtan:" in data_part:
                     match = re.search(r'GAZ Mehtan:\s*([\d]+)', data_part)
                     if match:
-                        current_record['CO2_ppm'] = int(match.group(1))
+                        current_record['gas_sensor_reading'] = int(match.group(1))
                 
                 # Парсимо температуру реле
                 if "Temp Rele" in data_part:
@@ -115,7 +115,14 @@ class TextToCSVConverter:
         
         try:
             # Визначити всі можливі стовпці
-            fieldnames = ['DateTime', 'Temperature', 'Humidity', 'Pressure', 'CO2_ppm', 'Relay_Temperature']
+            fieldnames = [
+                'DateTime',
+                'Temperature',
+                'Humidity',
+                'Pressure',
+                'gas_sensor_reading',
+                'Relay_Temperature',
+            ]
             
             with open(self.output_file, 'w', newline='', encoding='utf-8') as csvfile:
                 writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
@@ -158,7 +165,11 @@ class TextToCSVConverter:
         temps = [r.get('Temperature') for r in self.data if 'Temperature' in r]
         humidities = [r.get('Humidity') for r in self.data if 'Humidity' in r]
         pressures = [r.get('Pressure') for r in self.data if 'Pressure' in r]
-        co2_values = [r.get('CO2_ppm') for r in self.data if 'CO2_ppm' in r]
+        gas_values = [
+            r.get('gas_sensor_reading')
+            for r in self.data
+            if 'gas_sensor_reading' in r
+        ]
         relay_temps = [r.get('Relay_Temperature') for r in self.data if 'Relay_Temperature' in r]
         
         if temps:
