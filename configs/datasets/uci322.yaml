@@ -1,0 +1,11 @@
+dataset_id: uci322
+adapter: uci322
+version: "uci-repository-snapshot"
+license: "UCI page: research-only; no commercial use"
+sampling_rate_hz: 100
+n_sensor_channels: 16
+context_columns:
+  - gas_concentration_1_ppm
+  - ethylene_concentration_ppm
+feature_exclude_context_by_default: true
+chunk_rows: 250000

@@ -1,0 +1,8 @@
+dataset_id: pronto
+adapter: pronto
+version: "snapshot"
+license: "CC-BY"
+native_frequency_hz: 1.0
+ultrasonic_frequency_hz: 10000
+pressure_frequency_hz: 5000
+clip_duration_s: 60

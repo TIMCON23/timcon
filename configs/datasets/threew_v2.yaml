@@ -1,0 +1,13 @@
+dataset_id: threew_v2
+adapter: threew_v2
+version: "2.0.0"
+source_url: "https://github.com/petrobras/3W"
+license: "CC-BY-4.0"
+source_kind_policy: "read_from_instance_metadata_or_mark_unknown"
+native_frequency_hz: 1.0
+missing_policy:
+  preserve_mask: true
+  never_fill_with_zero: true
+splitting:
+  strategy: leave_entity_out_then_chronological
+  group_key: entity_id

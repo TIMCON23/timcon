@@ -1,0 +1,8 @@
+experiment_id: timcon_multisensor_v1
+dataset:
+  id: timcon
+  source_dir: data/raw/timcon
+preprocessing:
+  imputation: preserve_nan
+  scaler: robust
+  fit_only_on_train: true

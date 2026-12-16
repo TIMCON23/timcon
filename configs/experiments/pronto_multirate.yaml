@@ -1,0 +1,14 @@
+experiment_id: pronto_multirate_v1
+dataset:
+  id: pronto
+  source_dir: data/raw/pronto
+  instances: all
+features:
+  process_only_baseline: true
+  add_ultrasonic: true
+  add_pressure: true
+  add_event_context: false
+split:
+  strategy: chronological_by_run
+  group_column: entity_id
+  random_seed: 42

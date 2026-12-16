@@ -52,6 +52,9 @@ class SensorReading(Base):
 
     id = Column(Integer, primary_key=True)
     timestamp = Column(DateTime, nullable=False, index=True)
+    received_at = Column(DateTime, nullable=True, index=True)
+    source_timestamp = Column(DateTime, nullable=True, index=True)
+    timestamp_quality = Column(String(32), nullable=True)
     bridge_id = Column(String(64), nullable=True, index=True)
     slot = Column(String(16), nullable=True, index=True)
     mac = Column(String(32), nullable=True, index=True)
