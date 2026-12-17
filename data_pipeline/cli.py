@@ -6,14 +6,16 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import pandas as pd
 import yaml
 
+from data_pipeline.contracts import QualityReport
 from data_pipeline.exporters import export_bundle
 from data_pipeline.registry import available_adapters, get_adapter
-from data_pipeline.validation import validate_bundle
 
 
 def load_config(path: Path) -> dict[str, Any]:
+    """Завантажує YAML-конфігурацію та перевіряє, що кореневий елемент — словник."""
     if not path.exists():
         raise FileNotFoundError(f"Configuration not found: {path}")
     with path.open("r", encoding="utf-8") as handle:
@@ -23,37 +25,40 @@ def load_config(path: Path) -> dict[str, Any]:
     return value
 
 
+def _apply_report_to_bundle(bundle: Any, report: dict[str, Any]) -> None:
+    """Синхронізує словник звіту валідації з bundle.quality_report перед експортом."""
+    bundle.quality_report = QualityReport(
+        row_count=int(report["row_count"]),
+        missing_fraction=dict(report["missing_fraction"]),
+        duplicate_rows=int(report["duplicate_rows"]),
+        duplicate_timestamps=int(report["duplicate_timestamps"]),
+        monotonic_timestamp=report["monotonic_timestamp"],
+        interval_statistics=dict(report["interval_statistics"]),
+        errors=list(report["errors"]),
+        warnings=list(report["warnings"]),
+    )
+
+
 def command_list(_: argparse.Namespace) -> int:
     print("\n".join(available_adapters()))
     return 0
 
 
 def command_inspect(args: argparse.Namespace) -> int:
-    config = load_config(args.config) if args.config else {}
+    config = load_config(Path(args.config)) if args.config else {}
     adapter = get_adapter(args.dataset)
     print(json.dumps(adapter.inspect(Path(args.source), config), indent=2, ensure_ascii=False))
     return 0
 
 
 def command_import(args: argparse.Namespace) -> int:
-    config = load_config(args.config) if args.config else {}
+    config = load_config(Path(args.config)) if args.config else {}
     adapter = get_adapter(args.dataset)
     raw = adapter.load(Path(args.source), config)
     bundle = adapter.normalize(raw, config)
     report = adapter.validate(bundle, config)
-    bundle.quality_report = type(bundle.quality_report).from_dict(report) if False else bundle.quality_report
-    from data_pipeline.contracts import QualityReport
-
-    bundle.quality_report = QualityReport(
-        row_count=report["row_count"],
-        missing_fraction=report["missing_fraction"],
-        duplicate_rows=report["duplicate_rows"],
-        duplicate_timestamps=report["duplicate_timestamps"],
-        monotonic_timestamp=report["monotonic_timestamp"],
-        interval_statistics=report["interval_statistics"],
-        errors=report["errors"],
-        warnings=report["warnings"],
-    )
+    # Прибрано мертвий вираз з `if False`; звіт завжди синхронізується з бандлом.
+    _apply_report_to_bundle(bundle, report)
     if report["errors"]:
         print(json.dumps(report, indent=2, ensure_ascii=False), file=sys.stderr)
         return 2
@@ -62,8 +67,6 @@ def command_import(args: argparse.Namespace) -> int:
 
 
 def command_validate(args: argparse.Namespace) -> int:
-    import pandas as pd
-
     path = Path(args.path)
     observations_path = path / "observations.parquet"
     if not observations_path.exists():
@@ -94,6 +97,8 @@ def command_prepare(args: argparse.Namespace) -> int:
     raw = adapter.load(source_dir, dataset)
     bundle = adapter.normalize(raw, dataset)
     report = adapter.validate(bundle, dataset)
+    # Раніше prepare не оновлював quality_report і не блокував експорт при помилках валідації.
+    _apply_report_to_bundle(bundle, report)
     if report["errors"]:
         print(json.dumps(report, indent=2, ensure_ascii=False), file=sys.stderr)
         return 2

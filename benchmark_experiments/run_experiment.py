@@ -48,6 +48,55 @@ def derive_y(labels: pd.DataFrame | None, observations: pd.DataFrame) -> np.ndar
     return np.zeros(len(observations), dtype=int)
 
 
+def derive_y_aligned(labels: pd.DataFrame | None, target_index: pd.Index) -> np.ndarray:
+    """
+    Безпечно вирівнює мітки за індексами тестової вибірки після chronological_entity_split,
+    щоб уникнути розсинхронізації при використанні iloc[test_indices].
+    """
+    if labels is None or len(target_index) == 0:
+        return np.zeros(len(target_index), dtype=int)
+    aligned = labels.reindex(target_index)
+    if "label_anomaly" in aligned:
+        return aligned["label_anomaly"].fillna(0).to_numpy(dtype=int)
+    if "label_class" in aligned:
+        return (
+            aligned["label_class"].fillna("NORMAL").astype(str).str.upper() != "NORMAL"
+        ).astype(int).to_numpy()
+    return np.zeros(len(target_index), dtype=int)
+
+
+def maybe_run_dec_rw_control(
+    config: dict[str, Any],
+    run_dir: Path,
+) -> dict[str, Any] | None:
+    """
+    Опціональний контрольний прогін DEC проти Random Walk / LRD (якщо увімкнено в YAML).
+    Не замінює основний пайплайн і не чіпає data/results.csv.
+    """
+    control_cfg = config.get("dec_rw_control")
+    if not isinstance(control_cfg, dict) or not control_cfg.get("enabled", False):
+        return None
+
+    from benchmark_experiments.dec_rw_benchmark import (
+        build_ablation_configs,
+        evaluate_configs,
+        export_benchmark_results,
+    )
+
+    seed = int(control_cfg.get("seed", 2026))
+    metrics = evaluate_configs(
+        configs=build_ablation_configs(),
+        scenarios=control_cfg.get("scenarios", ["RW-0", "LRD-H", "DRIFT-L", "STEP-SHIFT", "SPIKE-MIX"]),
+        n_runs=int(control_cfg.get("n_runs", 12)),
+        n=int(control_cfg.get("n", 1200)),
+        hurst=float(control_cfg.get("hurst", 0.8)),
+        base_seed=seed,
+    )
+    out_dir = Path(control_cfg.get("out_dir", run_dir / "dec_rw_control"))
+    paths = export_benchmark_results(metrics, out_dir, seed=seed)
+    return {"artifacts": paths, "rows": len(metrics)}
+
+
 def run(config_path: Path) -> int:
     config = load_yaml(config_path)
     dataset_config = config["dataset"]
@@ -102,6 +151,7 @@ def run(config_path: Path) -> int:
             "id": bundle.manifest.dataset_id,
             "version": bundle.manifest.version,
             "source_kind_filter": dataset_config.get("source_kind_filter", ["all"]),
+            "origin_records": getattr(bundle.manifest, "origin_records", []),
             "source_files": bundle.manifest.source_files,
         },
         "feature_names": feature_names,
@@ -142,12 +192,19 @@ def run(config_path: Path) -> int:
         predictions[f"{name}_prediction"] = test_predictions
 
         test_indices = test_X.index
-        y_true = derive_y(bundle.labels, bundle.observations.iloc[test_indices]) if bundle.labels is not None else np.zeros(len(test_X), dtype=int)
+        if bundle.labels is not None:
+            y_true = derive_y_aligned(bundle.labels, test_indices)
+        else:
+            y_true = np.zeros(len(test_X), dtype=int)
         metrics = ranking_and_threshold_metrics(y_true, test_scores, test_predictions)
         metrics["threshold"] = threshold
         all_metrics[name] = metrics
 
         model.save(run_dir / "models" / name)
+
+    control_summary = maybe_run_dec_rw_control(config, run_dir)
+    if control_summary is not None:
+        manifest["dec_rw_control"] = control_summary
 
     predictions_path = run_dir / "predictions.parquet"
     predictions.to_parquet(predictions_path, index=True)

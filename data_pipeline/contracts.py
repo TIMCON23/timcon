@@ -1,14 +1,15 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 import pandas as pd
 
 
 @dataclass
 class ChannelSpec:
+    """Специфікація окремого вимірювального каналу або похідної ознаки."""
+
     channel_id: str
     canonical_name: str
     source_name: str
@@ -29,6 +30,8 @@ class ChannelSpec:
 
 @dataclass
 class DatasetManifest:
+    """Паспорт набору даних, включаючи записи походження (origin_records)."""
+
     dataset_id: str
     version: str
     adapter: str
@@ -38,6 +41,8 @@ class DatasetManifest:
     source_kind_policy: str = "unknown"
     native_frequency_hz: float | None = None
     commit_sha: str | None = None
+    # Зберігає окремі записи походження для кожного потоку (наприклад, 1-Гц процес і HF-агрегати).
+    origin_records: list[dict[str, Any]] = field(default_factory=list)
     extra: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -51,12 +56,15 @@ class DatasetManifest:
             "source_kind_policy": self.source_kind_policy,
             "native_frequency_hz": self.native_frequency_hz,
             "commit_sha": self.commit_sha,
+            "origin_records": self.origin_records,
             "extra": self.extra,
         }
 
 
 @dataclass
 class QualityReport:
+    """Звіт якості та метрологічних/часових попереджень набору даних."""
+
     row_count: int
     missing_fraction: dict[str, float] = field(default_factory=dict)
     duplicate_rows: int = 0
@@ -81,6 +89,8 @@ class QualityReport:
 
 @dataclass
 class DatasetBundle:
+    """Канонічний контейнер даних, міток, маніфесту, каналів і звіту якості."""
+
     observations: pd.DataFrame
     manifest: DatasetManifest
     channels: dict[str, ChannelSpec]
@@ -97,14 +107,9 @@ class DatasetBundle:
         ]
 
     def validate_required_metadata(self) -> list[str]:
+        """Перевіряє обов'язкові метадані рядків (узгоджено з CLI та валідатором)."""
         errors: list[str] = []
-        if "dataset_id" not in self.observations.columns:
-            errors.append("observations must contain dataset_id")
-        if "instance_id" not in self.observations.columns:
-            errors.append("observations must contain instance_id")
-        if "source_kind" not in self.observations.columns:
-            errors.append("observations must contain source_kind")
-        if "sample_index" not in self.observations.columns:
-            errors.append("observations must contain sample_index")
+        for column in ("dataset_id", "instance_id", "entity_id", "source_kind", "sample_index"):
+            if column not in self.observations.columns:
+                errors.append(f"observations must contain {column}")
         return errors
-
