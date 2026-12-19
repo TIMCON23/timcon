@@ -1,4 +1,5 @@
 from fastapi import FastAPI, Header, HTTPException # Імпорт основних класів FastAPI
+from fastapi.responses import StreamingResponse # Імпорт для потокового повернення CSV-файлу
 from fastapi.staticfiles import StaticFiles # Імпорт для роботи зі статичними файлами (CSS/JS)
 from sqlalchemy import or_
 from app.core.config import get_settings # Функція отримання налаштувань проекту
@@ -12,6 +13,8 @@ from app.db.database import (
 from app.mqtt_client import mqtt_handler # Наш обробник MQTT повідомлень
 import contextlib # Модуль для створення асинхронних менеджерів контексту
 from pydantic import BaseModel, Field # Клас для створення схем валідації вхідних даних
+import csv
+import io
 import json # Модуль для роботи з форматом даних JSON
 import hmac
 import math
@@ -551,6 +554,266 @@ def _store_sensor_history(db, device_id: str, received_at: datetime, payload: di
                 value=float(value),
                 unit=unit,
             ))
+
+
+def _iso_or_empty(dt: Optional[datetime]) -> str:
+    return dt.isoformat() + "Z" if dt is not None else ""
+
+
+def export_telemetry_database_to_csv(
+    output_path: str = "telemetry_database_export.csv",
+) -> str:
+    """Export all telemetry tables from the configured database (Render DB) into a new CSV file."""
+    db = SessionLocal()
+    try:
+        sensor_readings = db.query(models.SensorReading).order_by(models.SensorReading.id.asc()).all()
+        device_telemetry = db.query(models.DeviceTelemetry).order_by(models.DeviceTelemetry.id.asc()).all()
+        sensor_data = db.query(models.SensorData).order_by(models.SensorData.id.asc()).all()
+
+        fieldnames = [
+            "source_table",
+            "id",
+            "timestamp",
+            "received_at",
+            "source_timestamp",
+            "timestamp_quality",
+            "device_or_bridge_id",
+            "slot",
+            "mac",
+            "sensor_key",
+            "value",
+            "unit",
+            "temperature",
+            "humidity",
+            "pressure",
+            "co2",
+            "voltage",
+            "signal_strength",
+            "relay_state",
+            "payload",
+        ]
+
+        out_dir = os.path.dirname(output_path)
+        if out_dir:
+            os.makedirs(out_dir, exist_ok=True)
+
+        with open(output_path, "w", newline="", encoding="utf-8") as handle:
+            writer = csv.DictWriter(handle, fieldnames=fieldnames)
+            writer.writeheader()
+
+            for row in sensor_readings:
+                writer.writerow({
+                    "source_table": "sensor_readings",
+                    "id": row.id,
+                    "timestamp": _iso_or_empty(row.timestamp),
+                    "received_at": _iso_or_empty(row.received_at),
+                    "source_timestamp": _iso_or_empty(row.source_timestamp),
+                    "timestamp_quality": row.timestamp_quality or "",
+                    "device_or_bridge_id": row.bridge_id or "",
+                    "slot": row.slot or "",
+                    "mac": row.mac or "",
+                    "sensor_key": row.sensor_key,
+                    "value": row.value,
+                    "unit": row.unit or "",
+                    "temperature": "",
+                    "humidity": "",
+                    "pressure": "",
+                    "co2": "",
+                    "voltage": "",
+                    "signal_strength": "",
+                    "relay_state": "",
+                    "payload": "",
+                })
+
+            for row in device_telemetry:
+                writer.writerow({
+                    "source_table": "device_telemetry",
+                    "id": row.id,
+                    "timestamp": _iso_or_empty(row.received_at),
+                    "received_at": _iso_or_empty(row.received_at),
+                    "source_timestamp": "",
+                    "timestamp_quality": "received_only",
+                    "device_or_bridge_id": row.device_id,
+                    "slot": "",
+                    "mac": "",
+                    "sensor_key": "",
+                    "value": "",
+                    "unit": "",
+                    "temperature": "",
+                    "humidity": "",
+                    "pressure": "",
+                    "co2": "",
+                    "voltage": "",
+                    "signal_strength": "",
+                    "relay_state": "",
+                    "payload": row.payload,
+                })
+
+            for row in sensor_data:
+                writer.writerow({
+                    "source_table": "sensor_data",
+                    "id": row.id,
+                    "timestamp": _iso_or_empty(row.timestamp),
+                    "received_at": _iso_or_empty(row.timestamp),
+                    "source_timestamp": _iso_or_empty(row.timestamp),
+                    "timestamp_quality": "source",
+                    "device_or_bridge_id": row.agent_id or "",
+                    "slot": "",
+                    "mac": "",
+                    "sensor_key": "",
+                    "value": "",
+                    "unit": "",
+                    "temperature": row.temperature if row.temperature is not None else "",
+                    "humidity": row.humidity if row.humidity is not None else "",
+                    "pressure": row.pressure if row.pressure is not None else "",
+                    "co2": row.co2 if row.co2 is not None else "",
+                    "voltage": row.voltage if row.voltage is not None else "",
+                    "signal_strength": row.signal_strength if row.signal_strength is not None else "",
+                    "relay_state": row.relay_state or "",
+                    "payload": "",
+                })
+
+        return output_path
+    finally:
+        db.close()
+
+
+def _iter_telemetry_database_csv_rows():
+    """Stream all telemetry tables from the configured database (Render DB) as CSV rows."""
+    db = SessionLocal()
+    try:
+        fieldnames = [
+            "source_table",
+            "id",
+            "timestamp",
+            "received_at",
+            "source_timestamp",
+            "timestamp_quality",
+            "device_or_bridge_id",
+            "slot",
+            "mac",
+            "sensor_key",
+            "value",
+            "unit",
+            "temperature",
+            "humidity",
+            "pressure",
+            "co2",
+            "voltage",
+            "signal_strength",
+            "relay_state",
+            "payload",
+        ]
+        buf = io.StringIO()
+        writer = csv.DictWriter(buf, fieldnames=fieldnames)
+        writer.writeheader()
+        yield buf.getvalue()
+        buf.seek(0)
+        buf.truncate(0)
+
+        for row in db.query(models.SensorReading).order_by(models.SensorReading.id.asc()).yield_per(500):
+            writer.writerow({
+                "source_table": "sensor_readings",
+                "id": row.id,
+                "timestamp": _iso_or_empty(row.timestamp),
+                "received_at": _iso_or_empty(row.received_at),
+                "source_timestamp": _iso_or_empty(row.source_timestamp),
+                "timestamp_quality": row.timestamp_quality or "",
+                "device_or_bridge_id": row.bridge_id or "",
+                "slot": row.slot or "",
+                "mac": row.mac or "",
+                "sensor_key": row.sensor_key,
+                "value": row.value,
+                "unit": row.unit or "",
+                "temperature": "",
+                "humidity": "",
+                "pressure": "",
+                "co2": "",
+                "voltage": "",
+                "signal_strength": "",
+                "relay_state": "",
+                "payload": "",
+            })
+            yield buf.getvalue()
+            buf.seek(0)
+            buf.truncate(0)
+
+        for row in db.query(models.DeviceTelemetry).order_by(models.DeviceTelemetry.id.asc()).yield_per(200):
+            writer.writerow({
+                "source_table": "device_telemetry",
+                "id": row.id,
+                "timestamp": _iso_or_empty(row.received_at),
+                "received_at": _iso_or_empty(row.received_at),
+                "source_timestamp": "",
+                "timestamp_quality": "received_only",
+                "device_or_bridge_id": row.device_id,
+                "slot": "",
+                "mac": "",
+                "sensor_key": "",
+                "value": "",
+                "unit": "",
+                "temperature": "",
+                "humidity": "",
+                "pressure": "",
+                "co2": "",
+                "voltage": "",
+                "signal_strength": "",
+                "relay_state": "",
+                "payload": row.payload,
+            })
+            yield buf.getvalue()
+            buf.seek(0)
+            buf.truncate(0)
+
+        for row in db.query(models.SensorData).order_by(models.SensorData.id.asc()).yield_per(500):
+            writer.writerow({
+                "source_table": "sensor_data",
+                "id": row.id,
+                "timestamp": _iso_or_empty(row.timestamp),
+                "received_at": _iso_or_empty(row.timestamp),
+                "source_timestamp": _iso_or_empty(row.timestamp),
+                "timestamp_quality": "source",
+                "device_or_bridge_id": row.agent_id or "",
+                "slot": "",
+                "mac": "",
+                "sensor_key": "",
+                "value": "",
+                "unit": "",
+                "temperature": row.temperature if row.temperature is not None else "",
+                "humidity": row.humidity if row.humidity is not None else "",
+                "pressure": row.pressure if row.pressure is not None else "",
+                "co2": row.co2 if row.co2 is not None else "",
+                "voltage": row.voltage if row.voltage is not None else "",
+                "signal_strength": row.signal_strength if row.signal_strength is not None else "",
+                "relay_state": row.relay_state or "",
+                "payload": "",
+            })
+            yield buf.getvalue()
+            buf.seek(0)
+            buf.truncate(0)
+    finally:
+        db.close()
+
+
+@app.get("/api/v1/telemetry/export.csv")
+def export_telemetry_csv(
+    x_api_key: Optional[str] = Header(default=None),
+    authorization: Optional[str] = Header(default=None),
+):
+    """Export all telemetry tables from the configured database (Render DB) as a CSV file."""
+    _verify_api_key(
+        settings.TELEMETRY_API_KEY,
+        x_api_key,
+        authorization,
+        "Telemetry export is not configured",
+    )
+    return StreamingResponse(
+        _iter_telemetry_database_csv_rows(),
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": 'attachment; filename="telemetry_database_export.csv"',
+        },
+    )
 
 
 @app.post("/api/v1/telemetry")
